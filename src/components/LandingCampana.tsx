@@ -4,7 +4,7 @@ import './campana.css';
 import { Isotipo, useRevelado } from './landingComun';
 import { ComparacionEstatica } from './ComparacionEstatica';
 import { RecorridoGuiado } from './RecorridoGuiado';
-import { IntroAnteojos, MEDIA_VERTICAL } from './IntroAnteojos';
+import { debeMostrarse, IntroAnteojos, MEDIA_VERTICAL } from './IntroAnteojos';
 
 /*
  * Landing PÚBLICA de campaña (edición `campana`), estilo editorial:
@@ -80,7 +80,8 @@ export function LandingCampana({ onAbrirVisor }: { onAbrirVisor: (stand?: boolea
     setTema(nuevo);
   };
   // Mientras corre la intro de los anteojos AR, la portada espera; al cerrarse el visor, entra escalonada.
-  const [introLista, setIntroLista] = useState(false);
+  // Si no hay intro (p. ej. al volver del visor 3D) arranca lista: si no, los botones quedan inertes un instante y se pierde el primer clic o Enter.
+  const [introLista, setIntroLista] = useState(() => !debeMostrarse());
   const alTerminarIntro = useCallback(() => setIntroLista(true), []);
   // Mientras la intro cubre la página, el fondo no recibe foco ni clics (inert).
   useEffect(() => {
