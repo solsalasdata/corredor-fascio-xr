@@ -1,7 +1,7 @@
 # Conocimiento del proyecto · Corredor Av. Fascio XR
 
 Este documento sirve para que otro agente (Devin, Claude u otro) o una persona continúe el proyecto sin repetir preguntas.
-Lo mantiene Lic. Sol Brenda Salas, autora del proyecto. Última actualización: 14-dic-2026.
+Lo mantiene Lic. Sol Brenda Salas, autora del proyecto. Última actualización: 24-dic-2026.
 
 ---
 
@@ -32,7 +32,9 @@ Lo mantiene Lic. Sol Brenda Salas, autora del proyecto. Última actualización: 
     - `estados/`: `EstadoActual` y `PropuestaRemodelada`.
     - `modulos/`: refugio, pantalla de arribos, dársena, canteros, accesibilidad y arbolado.
   - Medidas reales del tramo: `src/config/trazado.ts`. Contenido y módulos: `src/config/propuestaConfig.ts`.
-  - Los materiales están en `src/three/util/materiales.ts`. Cada material lleva el nombre de su clave, lo que sirve para reconocerlos en Blender. Las texturas se pintan en canvas (`util/texturas.ts`).
+  - Los materiales están en `src/three/util/materiales.ts`. Cada material lleva el nombre de su clave, lo que sirve para reconocerlos en Blender. Las texturas nacen pintadas en canvas (`util/texturas.ts`) y pasan a **fotografías** cuando terminan de bajar (`util/fotos.ts`): si una foto no carga, queda el dibujo.
+  - Las fotos (Poly Haven, CC0) están en `public/tex/`, en 1024 px y en 512 px para celular. Las genera `scripts/texturas.mjs`, que también corrige el tono. Hay asfalto, hormigón, vereda nueva y vieja, madera, ladrillo, piedra bola, corteza, pasto y ramilletes de hojas.
+  - Siguen dibujados: lapachos en flor, revoque y frentes de las casas, paneles solares, podotáctil y pintura vial.
   - Los árboles son procedurales (`util/arboles.ts`): ramilletes de hojas con transparencia y color por vértice para la sombra interna de la copa.
 - **AR en celular**: `public/ar/` usa model-viewer con dos GLB con Draco, `maqueta-propuesta.glb` y `maqueta-actual.glb`. Los genera `npm run exportar-ar` (`src/ar/ExportarAR.tsx`, `scripts/exportar-ar.mjs`), que recomprime las texturas con sharp. Tope de 1800 KiB por GLB.
 - **Quest**: realidad mixta con passthrough (`immersive-ar`) y VR.
@@ -54,6 +56,8 @@ Lo mantiene Lic. Sol Brenda Salas, autora del proyecto. Última actualización: 
 | `npm run check:campana` | Verifica que la campaña no tenga precios ni contenido comercial |
 | `npm run lint` / `npm test` / `npm run test:ui` | oxlint, pruebas unitarias y pruebas de interfaz (Playwright; `tests/sin-intro.mjs`) |
 | `npm run exportar-ar` | Regenera las maquetas AR del celular (`public/ar/*.glb`) |
+| `node scripts/texturas.mjs` | Baja y prepara las texturas fotográficas (`public/tex/`) |
+| `node scripts/imagenes-portada.mjs [archivo…]` | Vuelve a sacar las imágenes de las portadas y del comparador (después de `exportar-ar`) |
 | `npm run qr-ar` | Genera el QR y el cartel que apuntan a `/ar/` |
 | `npm run probar-casco` | Graba la prueba del Quest con el emulador IWER (capturas en `capturas/casco/`) |
 | `node scripts/render/exportar-escena.mjs escena.glb [propuesta\|actual]` | Exporta la escena completa a GLB para Blender |
@@ -69,6 +73,7 @@ Lo mantiene Lic. Sol Brenda Salas, autora del proyecto. Última actualización: 
   - Se despliega solo desde `main`.
   - Parada directa: `?view=3d&vista=refugio`. AR en el celular: `/ar/`. Vista fotorrealista: `?view=render`.
 - **Comercial**: https://corredor-fascio-xr.vercel.app/ (proyecto `senal-nativa/corredor-fascio-xr`).
+  - El QR comercial apunta acá: la dirección vieja de GitHub Pages dejó de abrir y la cuenta de GitHub figura ahora como `solsalasdata` (antes `solsalasdata-arch`).
 - **Previews**: Vercel crea una por rama o PR.
 - **Archivos de Sol en Drive**:
   - Videos: carpeta `1W38mRNx12u92SLQ6AMUY6l3qGYVpQhWE`.
@@ -138,7 +143,7 @@ El pipeline está en `scripts/render/`.
    - Levanta Vite en el puerto 5198 y exporta la escena tal como se ve en `?view=3d`, sin hotspots ni efectos.
    - Usa `src/dev/exportarRender.ts`.
 2. `pip install bpy` (Blender 5.x como módulo de Python, unos 430 MB).
-3. `EXPO=-0.7 SOL='[60,45,25]' python scripts/render/render.py /tmp/escena.glb tomas.json salida 128`
+3. `EXPO=-0.7 SOL='[60,45,25]' python scripts/render/render.py /tmp/escena.glb scripts/render/tomas.json salida 128`
    - Usa cielo físico y un sol de mañana de diciembre (ESE).
    - Agrega relieve real (textura + ruido), hojas translúcidas, vidrio físico y asfalto aclarado.
    - Ajustes de Cycles: 128 muestras con denoise OIDN y AgX.
@@ -146,7 +151,6 @@ El pipeline está en `scripts/render/`.
 4. Convertir a WebP (sharp) y copiar a `public/render/`: `parada-360.webp`, `render-anden.webp`, `render-parada.webp`.
 - **Tiempos** en 4 núcleos de CPU: unas 6 min por foto 1920×1080 y unos 20–25 min por panorama 3072×1536.
 - **Mejoras siguientes**:
-  - Texturas PBR fotográficas de licencia libre (Poly Haven / ambientCG: asfalto, hormigón, baldosa, ladrillo, pasto) en lugar de las de canvas, mapeadas por nombre de material en `render.py`.
   - Gente y autos de Blender Kit o Quaternius.
   - Árboles detallados en 3D (Sapling o ramas con hojas modeladas) solo para el render.
   - Niebla atmosférica y cerros con DEM real.
@@ -172,6 +176,7 @@ El pipeline está en `scripts/render/`.
 
 ### 8.4 Texturas PBR con KTX2
 
+- **HECHO (24-dic)**: texturas fotográficas en WebP (ver sección 2). Lo que sigue es para bajar la memoria de GPU.
 - Pasar las texturas a KTX2/Basis (`gltf-transform uastc`/`etc1s`, con `toktx` o `@gltf-transform/cli`) y cargarlas con `KTX2Loader` (decodificador en `public/basis/`).
 - Ocupan 4–6 veces menos memoria de GPU que PNG/JPEG: hace falta para usar texturas fotográficas de 2K en el celular y el Quest.
 - También sirve para las maquetas AR: model-viewer admite KTX2.
@@ -197,5 +202,6 @@ El pipeline está en `scripts/render/`.
 ## 9. Trucos útiles
 
 - **Capturar una toma exacta en dev**: usar `window.__orbita` para fijar cámara y target, y `useEscena.getState().setModoRender(true)` para ocultar los hotspots.
-- **Imágenes de las landings**: renderizarlas con Playwright en `?view=3d&vista=…&luz=…`, ocultando `.ui`, y guardarlas como WebP al mismo tamaño. Las `comparar-*.webp` salen de otro pipeline (vista de maqueta).
+- **Imágenes de las landings**: `node scripts/imagenes-portada.mjs` (usa los waypoints de `propuestaConfig` y la maqueta AR para `comparar-*.webp`).
+- **Tomas de la vista fotorrealista**: `scripts/render/tomas.json`.
 - **Desde la nube**: no se alcanzan Instagram, kenney, quaternius ni poly.pizza. Las referencias visuales las sube Sol como imágenes.

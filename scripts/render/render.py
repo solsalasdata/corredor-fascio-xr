@@ -92,6 +92,8 @@ for m in bpy.data.materials:
         rel.inputs['Strength'].default_value = fuerza
         rel.inputs['Distance'].default_value = 0.003
         arbol.links.new(suma.outputs['Value'], rel.inputs['Height'])
+        if bsdf.inputs['Normal'].is_linked:  # relieve fotográfico (mapa de normales) debajo del grano fino
+            arbol.links.new(bsdf.inputs['Normal'].links[0].from_socket, rel.inputs['Normal'])
         arbol.links.new(rel.outputs['Normal'], bsdf.inputs['Normal'])
         # aspereza variable: superficies gastadas no reflejan parejo
         var = nodo(arbol, 'ShaderNodeMapRange', -300, -650)

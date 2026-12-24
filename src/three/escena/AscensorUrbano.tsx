@@ -4,13 +4,14 @@ import { useEscena } from '../../store/useEscena';
 import { useFrame } from '@react-three/fiber';
 import { propuestaConfig } from '../../config/propuestaConfig';
 import { T, CALLES, bordes, tramos, LAMADRID } from '../../config/trazado';
-import { aleatorio } from '../util/geometria';
+import { aleatorio, cajaMundo } from '../util/geometria';
 import { texHormigonPeinado, texLadrilloVisto, texPasto, texPiedraBola } from '../util/texturas';
 import { useMat } from '../util/materiales';
 import { restarHuecos } from '../util/piezas';
 import { RAMPA, Rampa } from '../modulos/Accesibilidad';
 import { Bloque, Caja, Cartel } from './Elementos';
 import { geoArbol, materialCorteza } from '../util/arboles';
+import { conFoto } from '../util/fotos';
 
 /**
  * ASCENSOR URBANO 2 — frente a la desembocadura de calle Gral. Lamadrid (vereda norte).
@@ -68,12 +69,12 @@ function useMaterialesLocales() {
       grafito: new THREE.MeshStandardMaterial({ color: '#33363b', metalness: 0.35, roughness: 0.55 }),
       gris: new THREE.MeshStandardMaterial({ color: '#7f858c', metalness: 0.7, roughness: 0.4 }),
       terracota: new THREE.MeshStandardMaterial({ color: '#a4402c', roughness: 0.7 }),
-      hormigonClaro: new THREE.MeshStandardMaterial({ ...tHormigonPeinado, roughness: 0.9, bumpScale: 1.5 }),
-      piedra: new THREE.MeshStandardMaterial({ ...tPiedraBola, roughness: 0.95 }),
-      ladrillo: new THREE.MeshStandardMaterial({ ...tLadrilloVisto, roughness: 0.88, bumpScale: 2.5 }),
+      hormigonClaro: conFoto(new THREE.MeshStandardMaterial({ ...tHormigonPeinado, roughness: 0.9, bumpScale: 1.5 }), 'hormigon', { repite: 3 / 2.4, tinte: '#f4f0e8' }),
+      piedra: conFoto(new THREE.MeshStandardMaterial({ ...tPiedraBola, roughness: 0.95 }), 'piedra', { repite: 1 }),
+      ladrillo: conFoto(new THREE.MeshStandardMaterial({ ...tLadrilloVisto, roughness: 0.88, bumpScale: 2.5 }), 'ladrillo', { repite: 1 }),
       tronco: materialCorteza({ color: '#c8beb2' }),
-      pasto: new THREE.MeshStandardMaterial({ ...tPasto, roughness: 1, bumpScale: 2 }),
-      bajo: new THREE.MeshStandardMaterial({ map: tPastoBajo, color: '#d9dccb', roughness: 1 }),
+      pasto: conFoto(new THREE.MeshStandardMaterial({ ...tPasto, roughness: 1, bumpScale: 2 }), 'pasto', { repite: 6 / 4 }),
+      bajo: conFoto(new THREE.MeshStandardMaterial({ map: tPastoBajo, color: '#d9dccb', roughness: 1 }), 'pasto', { repite: [900 / 8, 400 / 8], tinte: '#d9dccb' }),
       led: new THREE.MeshStandardMaterial({ color: '#fff6e0', emissive: '#fff1d0', emissiveIntensity: 1.2 }),
       cono: new THREE.MeshBasicMaterial({ color: '#fff0d8', transparent: true, opacity: 0.028, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide, fog: false, toneMapped: false, visible: false }),
     }, 'ascensor'),
@@ -222,6 +223,7 @@ export function BordeNorte() {
   const ml = useMaterialesLocales();
   const talud = useMemo(() => geoTalud(900, 120, 1.2, 5), []);
   const tramosMuro = tramos('norte').flatMap(([a, b]) => restarHuecos({ x0: a, x1: b, z0: Z_MURO - 0.35, z1: Z_MURO }, [{ x0: PLAZA_ASCENSOR.x0, x1: PLAZA_ASCENSOR.x1, z0: -50, z1: 0 }]));
+  const geoPilar = useMemo(() => cajaMundo(0.45, 1.2, 0.45, 1), []); // ladrillos a escala real
   const pilares = useRef<THREE.InstancedMesh>(null);
   const posPilares = useMemo(() => tramosMuro.flatMap((r) => {
     const out: number[] = [];
@@ -247,12 +249,12 @@ export function BordeNorte() {
       {/* Murete bajo de piedra bola con pilares cuadrados de ladrillo visto */}
       {tramosMuro.map((r, i) => (
         <group key={i}>
-          <Bloque x={[r.x0, r.x1]} y={[0, 0.75]} z={[r.z0, r.z1]} m={ml.piedra} />
-          <Bloque x={[r.x0, r.x1]} y={[0.75, 0.85]} z={[r.z0 - 0.03, r.z1 + 0.03]} m={ml.ladrillo} />
+          <Bloque x={[r.x0, r.x1]} y={[0, 0.75]} z={[r.z0, r.z1]} m={ml.piedra} esc={2} />
+          <Bloque x={[r.x0, r.x1]} y={[0.75, 0.85]} z={[r.z0 - 0.03, r.z1 + 0.03]} m={ml.ladrillo} esc={1} />
         </group>
       ))}
       <instancedMesh ref={pilares} args={[undefined, ml.ladrillo, posPilares.length]} castShadow receiveShadow>
-        <boxGeometry args={[0.45, 1.2, 0.45]} />
+        <primitive object={geoPilar} attach="geometry" />
       </instancedMesh>
       <Bosque />
       <BarrioBajo />
@@ -304,7 +306,7 @@ export function AscensorUrbano({ soloNodo = false }: { soloNodo?: boolean }) {
       {!soloNodo && <BordeNorte />}
       {/* Explanada de hormigón claro (con rampa en la senda que viene de Lamadrid) */}
       {losas.map((r, i) => (
-        <Bloque key={i} x={[r.x0, r.x1]} y={[0, hc]} z={[r.z0, r.z1]} m={ml.hormigonClaro} sombra={false} />
+        <Bloque key={i} x={[r.x0, r.x1]} y={[0, hc]} z={[r.z0, r.z1]} m={ml.hormigonClaro} esc={3} sombra={false} />
       ))}
       <Rampa r={huecoRampa} baja="+z" mat={ml.hormigonClaro} />
       <Bloque x={[P.x0 - 0.3, P.x1 + 0.3]} y={[-DESNIVEL * 0.3, 0]} z={[P.z0 - 0.3, P.z1]} m={m.hormigonOscuro} sombra={false} />

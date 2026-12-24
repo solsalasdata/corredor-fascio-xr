@@ -5,6 +5,7 @@ import type { Horario } from '../../store/useEscena';
 import {
   texAsfalto, texHormigon, texPinturaVial, texHormigonPeinado, texLadrilloVisto, texMadera, texPanelSolar, texPiedraBola, texPodotactil, texVeredaNueva, texVeredaVieja,
 } from './texturas';
+import { conFoto } from './fotos';
 import { materialCorteza, materialFollaje } from './arboles';
 
 /**
@@ -39,14 +40,15 @@ const tex = () => (texCache ??= crearTexturas());
 
 function crearSet() {
   const t = tex();
+  // `repite` = metros por unidad de UV de cada pieza ÷ lado real de la foto (ver public/tex/LICENCIAS.md).
   return {
-    asfalto: std({ ...t.asfalto, roughness: 0.95, bumpScale: 2.6, color: '#ffffff' }),
+    asfalto: conFoto(std({ ...t.asfalto, roughness: 0.95, bumpScale: 2.6, color: '#ffffff' }), 'asfalto', { repite: 1 }),
     // polygonOffset: el carril va apenas 3 mm sobre la calzada y a veces la calzada lo tapaba (z-fighting).
-    asfaltoBus: std({ ...t.asfaltoBus, roughness: 0.95, bumpScale: 2.0, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 }),
-    hormigon: std({ ...t.hormigon, roughness: 0.88, bumpScale: 1.6 }),
-    hormigonOscuro: std({ ...t.hormigonOscuro, roughness: 0.92, bumpScale: 1.6 }),
-    veredaVieja: std({ ...t.veredaVieja, roughness: 0.95, bumpScale: 3.2 }),
-    veredaNueva: std({ ...t.veredaNueva, roughness: 0.75, bumpScale: 2.4 }),
+    asfaltoBus: conFoto(std({ ...t.asfaltoBus, roughness: 0.95, bumpScale: 2.0, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 }), 'asfalto', { repite: 1, tinte: new THREE.Color(3.4, 0.72, 0.55) }),
+    hormigon: conFoto(std({ ...t.hormigon, roughness: 0.88, bumpScale: 1.6 }), 'hormigon', { repite: 1 / 2.4 }),
+    hormigonOscuro: conFoto(std({ ...t.hormigonOscuro, roughness: 0.92, bumpScale: 1.6 }), 'hormigon', { repite: 4 / 2.4, tinte: '#b3b1ad' }),
+    veredaVieja: conFoto(std({ ...t.veredaVieja, roughness: 0.95, bumpScale: 3.2 }), 'vereda-vieja', { repite: 1.2 / 2.4 }),
+    veredaNueva: conFoto(std({ ...t.veredaNueva, roughness: 0.75, bumpScale: 2.4 }), 'vereda-nueva', { repite: 1.2 / 1.8 }),
     podoGuia: std({ ...t.podoGuia, roughness: 0.6, bumpScale: 3 }),
     podoAlerta: std({ ...t.podoAlerta, roughness: 0.6, bumpScale: 3 }),
     pinturaBlanca: std({ map: t.pintura.map, color: '#e9e7df', roughness: 0.7, polygonOffset: true, polygonOffsetFactor: -2 }),
@@ -63,12 +65,12 @@ function crearSet() {
     }),
     vidrioOscuro: std({ color: '#1a2228', metalness: 0.6, roughness: 0.08, envMapIntensity: 1.4 }),
     panelSolar: std({ ...t.panelSolar, metalness: 0.55, roughness: 0.22, envMapIntensity: 1.3 }),
-    madera: std({ ...t.madera, roughness: 0.65 }),
+    madera: conFoto(std({ ...t.madera, roughness: 0.65 }), 'madera', { repite: 1 / 1.2 }),
     // Parada: colores tomados de las referencias (fotos del refugio y PARADA 3D.skp).
     paradaMetal: std({ color: '#1e1f21', metalness: 0.55, roughness: 0.5 }),
-    paradaMadera: std({ ...t.madera, color: new THREE.Color(1.35, 1.12, 0.85), roughness: 0.6 }),
+    paradaMadera: conFoto(std({ ...t.madera, color: new THREE.Color(1.35, 1.12, 0.85), roughness: 0.6 }), 'madera', { repite: 1 / 1.2, tinte: '#ffffff' }),
     paradaVidrio: new THREE.MeshPhysicalMaterial({
-      color: '#ccebf4', metalness: 0, roughness: 0.04, transparent: true, opacity: 0.25, envMapIntensity: 1.6,
+      color: '#b9d3d6', metalness: 0, roughness: 0.02, transparent: true, opacity: 0.12, envMapIntensity: 1.1,
       clearcoat: 1, clearcoatRoughness: 0.05, side: THREE.DoubleSide, depthWrite: false,
     }),
     goma: std({ color: '#151617', roughness: 0.9 }),

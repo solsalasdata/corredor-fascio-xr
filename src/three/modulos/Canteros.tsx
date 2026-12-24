@@ -108,7 +108,7 @@ function CanteroMetrobus({ x0, x1, semilla }: { x0: number; x1: number; semilla:
       <Caja p={[0, MB.alto - 0.03, 0]} s={[largo, 0.04, MB.ancho]} m={materialPlanta('#3b2f26')} sombra={false} />
       <mesh geometry={matas} material={m.follaje} castShadow />
       <mesh geometry={moradas} material={materialPlanta('#6a2f7e', true)} castShadow />
-      <Caja p={[0, 0.008, MB.ancho / 2 + 0.25]} s={[largo + 0.7, 0.01, 0.12]} m={m.pinturaAmarilla} sombra={false} />
+      <Caja p={[0, 0.008, MB.ancho / 2 + 0.25]} s={[largo + 0.7, 0.01, 0.12]} m={m.pinturaAmarilla} esc={1.5} sombra={false} />
     </group>
   );
 }
