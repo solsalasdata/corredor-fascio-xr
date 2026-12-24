@@ -87,7 +87,8 @@ function Panorama({ src, ojos }: { src: string; ojos: readonly string[] }) {
     let yaw = Math.PI / 2, pitch = 0, arrastre: { x: number; y: number } | null = null, dist0 = 0;
     const toques = new Map<number, { x: number; y: number }>();
     const usarGiro = { on: false, a: 0, b: 0, g: 0 };
-    const abajo = (e: PointerEvent) => { toques.set(e.pointerId, { x: e.clientX, y: e.clientY }); arrastre = { x: e.clientX, y: e.clientY }; cont.setPointerCapture(e.pointerId); };
+    // Sobre un botón no se captura el puntero: el clic se iría al panorama y el botón no respondería.
+    const abajo = (e: PointerEvent) => { if ((e.target as Element).closest('button')) return; toques.set(e.pointerId, { x: e.clientX, y: e.clientY }); arrastre = { x: e.clientX, y: e.clientY }; cont.setPointerCapture(e.pointerId); };
     const mover = (e: PointerEvent) => {
       if (!toques.has(e.pointerId)) return;
       toques.set(e.pointerId, { x: e.clientX, y: e.clientY });
@@ -144,6 +145,7 @@ function Panorama({ src, ojos }: { src: string; ojos: readonly string[] }) {
       esfera.visible = !(enLentes && estereo.length);
       for (const m of [esfera, ...estereo]) {
         if (enLentes) m.position.copy(renderer.xr.getCamera().position); else m.position.set(0, 0, 0);
+        m.rotation.y = enLentes ? -Math.PI / 2 : 0; // al ponerse los lentes, la parada queda adelante
       }
       renderer.render(escena, camara);
     });

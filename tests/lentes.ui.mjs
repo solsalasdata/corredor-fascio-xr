@@ -25,6 +25,7 @@ async function abrir(url, xr, opciones) {
   await pagina.addInitScript((modos) => {
     Object.defineProperty(navigator, 'xr', { configurable: true, value: {
       isSessionSupported: async (modo) => modos.includes(modo), addEventListener() {}, removeEventListener() {},
+      requestSession: async (modo) => { window.pedida = modo; throw new Error('sin visor'); },
     } });
   }, xr);
   await pagina.goto(url, { waitUntil: 'domcontentloaded' });
@@ -66,5 +67,13 @@ test('en los lentes se habilitan las entradas cuando la escena termina de prepar
     for (const nombre of [/Caminar por la parada/, /Maqueta sobre la mesa/, /La parada en tu lugar/]) {
       assert.equal(await pagina.getByRole('button', { name: nombre }).isEnabled(), true);
     }
+  } finally { await pagina.close(); }
+});
+
+test('la foto 360° pide la sesión inmersiva al tocar su botón', { timeout: 60000 }, async () => {
+  const pagina = await abrir(`${base.campana}/?view=render`, ['immersive-vr']);
+  try {
+    await pagina.getByRole('button', { name: /Ver en los anteojos/ }).click();
+    await pagina.waitForFunction(() => window.pedida === 'immersive-vr');
   } finally { await pagina.close(); }
 });
