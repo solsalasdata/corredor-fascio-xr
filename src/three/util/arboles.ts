@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import { aleatorio } from './geometria';
+import { conFoto, conFotoCalada } from './fotos';
 import { lienzo, textura } from './texturas';
 
 /**
@@ -137,14 +138,17 @@ export function texturaCorteza() {
 
 /** Material de follaje con recorte alfa (proyecta sombras con la silueta de las hojas). */
 export function materialFollaje(tipo: TipoArbol, extra: THREE.MeshStandardMaterialParameters = {}) {
-  return new THREE.MeshStandardMaterial({
+  const m = new THREE.MeshStandardMaterial({
     map: texRamillete(tipo), alphaTest: 0.45, alphaToCoverage: true, side: THREE.DoubleSide, roughness: 0.8, metalness: 0,
     vertexColors: true, // sombra interna de la copa (oclusión pintada por vértice)
     ...extra,
   });
+  // El lapacho conserva sus flores dibujadas: no hay foto libre de lapacho en flor.
+  if (tipo === 'lapacho') return m;
+  return conFotoCalada(m, tipo === 'seco' ? 'ramillete-seco' : 'ramillete-verde', tipo === 'oscuro' ? '#8fae84' : tipo === 'seco' ? '#ffffff' : '#a9c690');
 }
 export function materialCorteza(extra: THREE.MeshStandardMaterialParameters = {}) {
-  return new THREE.MeshStandardMaterial({ map: texturaCorteza(), color: '#d8d0c6', roughness: 0.96, ...extra });
+  return conFoto(new THREE.MeshStandardMaterial({ map: texturaCorteza(), color: '#d8d0c6', roughness: 0.96, ...extra }), 'corteza', { repite: [0.7, 0.5] });
 }
 
 // ───────────────────────────── Geometría ─────────────────────────────

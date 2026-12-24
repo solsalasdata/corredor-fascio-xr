@@ -517,7 +517,7 @@ export function texPinturaVial(semilla = 71) {
     for (let i = 0; i < 350; i++) {
       ctx.fillStyle = `rgba(${50 + r() * 30},${50 + r() * 30},${52 + r() * 30},${0.5 + r() * 0.4})`;
       ctx.beginPath();
-      ctx.ellipse(r() * w, r() * h, 1 + r() * 4, 1 + r() * 3, r() * Math.PI, 0, Math.PI * 2);
+      ctx.ellipse(r() * w, r() * h, 0.5 + r() * 1.8, 0.5 + r() * 1.4, r() * Math.PI, 0, Math.PI * 2);
       ctx.fill();
     }
     granos(ctx, w, h, 14000, semilla + 1, (q) => gris(170 + q() * 80, 0.15), 2);

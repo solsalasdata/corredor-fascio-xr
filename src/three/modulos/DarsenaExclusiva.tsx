@@ -45,14 +45,14 @@ function Darsena({ xc }: { xc: number }) {
     <group>
       <Caja p={[xa, 0.008, zc]} s={[0.2, 0.01, ancho - 0.1]} m={m.pinturaAmarilla} sombra={false} />
       <Caja p={[xb, 0.008, zc]} s={[0.2, 0.01, ancho - 0.1]} m={m.pinturaAmarilla} sombra={false} />
-      <Caja p={[xc, 0.008, z1 + 0.2]} s={[xb - xa, 0.01, 0.15]} m={m.pinturaAmarilla} sombra={false} />
+      <Caja p={[xc, 0.008, z1 + 0.2]} s={[xb - xa, 0.01, 0.15]} m={m.pinturaAmarilla} esc={1.5} sombra={false} />
       {zigzag.map((zz, i) => (
         <Caja key={i} p={[zz.x, 0.008, z0 - 0.45]} s={[1.25, 0.01, 0.13]} m={m.pinturaAmarilla} rot={[0, zz.rot, 0]} sombra={false} />
       ))}
       <Leyenda x={xc + 2} z={zc - 0.25} texto="PARADA" color="#e8b10c" />
       <Leyenda x={xb + 2.2} z={zc} texto="ESCOLAR" />
-      <Caja p={[xc, T.alturaCordon + 0.003, z1 - 0.075]} s={[xb - xa, 0.008, 0.15]} m={m.pinturaAmarilla} sombra={false} />
-      <Caja p={[xc, T.alturaCordon / 2, z1 + 0.004]} s={[xb - xa, T.alturaCordon, 0.01]} m={m.pinturaAmarilla} sombra={false} />
+      <Caja p={[xc, T.alturaCordon + 0.003, z1 - 0.075]} s={[xb - xa, 0.008, 0.15]} m={m.pinturaAmarilla} esc={1.5} sombra={false} />
+      <Caja p={[xc, T.alturaCordon / 2, z1 + 0.004]} s={[xb - xa, T.alturaCordon, 0.01]} m={m.pinturaAmarilla} esc={1.5} sombra={false} />
     </group>
   );
 }

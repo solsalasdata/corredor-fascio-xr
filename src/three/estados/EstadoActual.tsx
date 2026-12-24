@@ -79,8 +79,8 @@ export function EstadoActual({ sinNodo = false }: { sinNodo?: boolean }) {
               {[-1.5, 1.5].map((dx) => <Caja key={dx} p={[dx, 0.22, -0.75]} s={[0.06, 0.44, 0.34]} m={m.aceroOxidado} />)}
               <Cartel texto="PARADA" ancho={0.5} alto={0.26} position={[2.25, 2.25, 0.76]} fondo="#2b4e86" />
             </group>
-            <Caja p={[x, hc / 2, -H + 0.004]} s={[12, hc, 0.01]} m={m.pinturaAmarilla} sombra={false} />
-            <Caja p={[x, hc + 0.003, -H - 0.075]} s={[12, 0.008, 0.15]} m={m.pinturaAmarilla} sombra={false} />
+            <Caja p={[x, hc / 2, -H + 0.004]} s={[12, hc, 0.01]} m={m.pinturaAmarilla} esc={1.5} sombra={false} />
+            <Caja p={[x, hc + 0.003, -H - 0.075]} s={[12, 0.008, 0.15]} m={m.pinturaAmarilla} esc={1.5} sombra={false} />
           </group>
         ))}
         {/* Colectivo detenido en el carril general con un auto trabado detrás */}

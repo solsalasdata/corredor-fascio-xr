@@ -10,6 +10,7 @@ import { Fachadas } from '../three/escena/Fachadas';
 import { AscensorUrbano } from '../three/escena/AscensorUrbano';
 import { EstadoActual } from '../three/estados/EstadoActual';
 import { PropuestaRemodelada } from '../three/estados/PropuestaRemodelada';
+import { fotosListas } from '../three/util/fotos';
 import { arConfig } from './arConfig';
 
 /**
@@ -237,7 +238,7 @@ function Exportador({ estado }: { estado: Estado }) {
     let cancelado = false;
     async function exportar() {
       try {
-        await document.fonts.ready;
+        await Promise.all([document.fonts.ready, fotosListas()]);
         if (cancelado) return;
         advance(0, false);
         advance(arConfig.instanteColectivo, false);

@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { fotosListas } from '../three/util/fotos';
 import { GLTFExporter } from 'three/examples/jsm/exporters/GLTFExporter.js';
 
 /**
@@ -7,6 +8,7 @@ import { GLTFExporter } from 'three/examples/jsm/exporters/GLTFExporter.js';
  * Devuelve el GLB en base64 por partes en `window.__escenaRender`.
  */
 export async function exportarEscenaRender(scene: THREE.Scene) {
+  await fotosListas();
   const ocultos: THREE.Object3D[] = [];
   scene.traverse((o) => {
     const m = (o as THREE.Mesh).material as THREE.Material | THREE.Material[] | undefined;
