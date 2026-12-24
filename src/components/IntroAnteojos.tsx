@@ -40,7 +40,7 @@ const MOVIL: { img: Img; puntos: Punto[] } = {
 export const MEDIA_VERTICAL = '(max-width: 700px), (max-aspect-ratio: 4/5)';
 const esVertical = (W: number, H: number) => W <= 700 || W / H <= 0.8;
 
-function debeMostrarse(): boolean {
+export function debeMostrarse(): boolean {
   if (typeof window === 'undefined') return false;
   const q = new URLSearchParams(window.location.search).get('intro');
   if (q === '1') return true;

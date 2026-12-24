@@ -10,7 +10,7 @@
     "build:campana": "tsc -b && vite build --mode campana",
     "check:campana": "node scripts/verificar-campana.mjs",
     "test": "node --test tests/*.test.mjs",
-    "test:ui": "node --test tests/*.ui.mjs",
+    "test:ui": "node --test --test-concurrency=1 tests/*.ui.mjs",
     "lint": "oxlint",
     "preview": "vite preview",
     "preview:campana": "vite preview --mode campana",
