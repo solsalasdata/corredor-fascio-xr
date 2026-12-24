@@ -562,7 +562,7 @@ export function LandingPage({ onAbrirVisor }: { onAbrirVisor: (stand?: boolean) 
             <h3>Lic. Sol Brenda Salas</h3>
             <p><i>Licenciada en Ciencia de Datos · Especialista en Inteligencia Artificial, Visión por Computadora &amp; Tecnologías Inmersivas XR</i></p>
             <div className="lp-links">
-              <a href="https://github.com/solsalasdata-arch" target="_blank" rel="noreferrer">GitHub ↗</a>
+              <a href="https://github.com/solsalasdata" target="_blank" rel="noreferrer">GitHub ↗</a>
               <a href="https://www.linkedin.com/in/sol-salas-ds" target="_blank" rel="noreferrer">LinkedIn ↗</a>
             </div>
           </div>
