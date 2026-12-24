@@ -156,6 +156,7 @@ El pipeline está en `scripts/render/`.
    - Ajustes de Cycles: 128 muestras con denoise OIDN y AgX.
    - `tomas.json` usa coordenadas de three.js: `pos`, `mira`, `fov` vertical, `w`, `h`; `pano: true` hace un equirectangular.
 4. Convertir a WebP (sharp) y copiar a `public/render/`: `parada-360.webp`, `render-anden.webp`, `render-parada.webp`.
+   - El panorama sale estéreo (`"estereo": true`, `_L` y `_R`): van como `parada-360-izq.webp` y `parada-360-der.webp` (6144×3072, solo se bajan en los lentes); `parada-360.webp` es la izquierda reducida a 4096. Con 48 muestras tarda cerca de una hora en 4 núcleos.
 - **Tiempos** en 4 núcleos de CPU: unas 6 min por foto 1920×1080 y unos 20–25 min por panorama 3072×1536.
 - **Mejoras siguientes**:
   - Gente y autos de Blender Kit o Quaternius.
