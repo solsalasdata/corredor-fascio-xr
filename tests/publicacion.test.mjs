@@ -10,7 +10,7 @@ import { urlEdicion } from '../scripts/publicacion.mjs';
 
 test('campaña no hereda la URL comercial', () => {
   assert.equal(urlEdicion('campana', {}), null);
-  assert.equal(urlEdicion('comercial', {}).href, 'https://solsalasdata-arch.github.io/corredor-fascio-xr/');
+  assert.equal(urlEdicion('comercial', {}).href, 'https://corredor-fascio-xr.vercel.app/');
 });
 
 test('cada edición resuelve AR bajo su propia subruta', () => {

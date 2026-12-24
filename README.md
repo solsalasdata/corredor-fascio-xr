@@ -3,7 +3,7 @@
 Experiencia WebXR / 3D interactiva del tramo real de **Av. Gdor. José María Fascio entre Av. Senador Pérez
 y Balcarce** (sentido único Este → Oeste), con eje en el **Ascensor Urbano 2 (Gral. Lamadrid)** y las paradas en la vereda norte, San Salvador de Jujuy, con foco en **Transporte Educativo y Remodelación Urbana**.
 
-Demo comercial: https://solsalasdata-arch.github.io/corredor-fascio-xr/
+Demo comercial: https://corredor-fascio-xr.vercel.app/
 
 Autora: Lic. Sol Brenda Salas.
 
@@ -27,7 +27,7 @@ Dev y preview escuchan solo en la propia máquina por defecto. Para una prueba e
 
 ## AR en el celular (maqueta sobre la mesa, QR en la parada)
 
-Página liviana en **`ar/`** dentro de cada edición (demo comercial: https://solsalasdata-arch.github.io/corredor-fascio-xr/ar/) que no carga la app 3D:
+Página liviana en **`ar/`** dentro de cada edición (demo comercial: https://corredor-fascio-xr.vercel.app/ar/) que no carga la app 3D:
 muestra la maqueta del tramo Senador Pérez → Lamadrid → parada principal a escala **1:200** (~70 cm) y la apoya
 sobre una mesa, un banco o la vereda con la cámara del celular. Botones **Hoy / Propuesta**; `?estado=actual` abre "Hoy".
 
@@ -58,7 +58,7 @@ El mismo modelo 3D se publica con dos landings distintas, compiladas por separad
 | **Pública de campaña** | Vecinos y prensa | `src/components/LandingCampana.tsx`: cómo está hoy, la propuesta y cómo recorrerla. **Sin precios, honorarios ni cotización** | `npm run dev:campana` · `npm run build:campana` · `npm run preview:campana` | `dist-campana/` |
 
 Cada edición debe publicarse en su propia URL HTTPS. La variable `COMERCIAL_URL` tiene como valor predeterminado
-la demo de GitHub Pages. Para campaña no hay una URL predeterminada: configurá `CAMPANA_URL` con la URL final,
+la edición comercial en Vercel. Para campaña no hay una URL predeterminada: configurá `CAMPANA_URL` con la URL final,
 incluida la subruta si corresponde. No publiques la edición comercial como si fuera la pública.
 
 ```bash

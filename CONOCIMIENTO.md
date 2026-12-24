@@ -73,6 +73,7 @@ Lo mantiene Lic. Sol Brenda Salas, autora del proyecto. Última actualización: 
   - Se despliega solo desde `main`.
   - Parada directa: `?view=3d&vista=refugio`. AR en el celular: `/ar/`. Vista fotorrealista: `?view=render`.
 - **Comercial**: https://corredor-fascio-xr.vercel.app/ (proyecto `senal-nativa/corredor-fascio-xr`).
+  - El QR comercial apunta acá: la dirección vieja de GitHub Pages dejó de abrir y la cuenta de GitHub figura ahora como `solsalasdata` (antes `solsalasdata-arch`).
 - **Previews**: Vercel crea una por rama o PR.
 - **Archivos de Sol en Drive**:
   - Videos: carpeta `1W38mRNx12u92SLQ6AMUY6l3qGYVpQhWE`.

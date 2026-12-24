@@ -2,7 +2,7 @@
 export function urlEdicion(edicion, env = process.env) {
   const valor = edicion === 'campana'
     ? env.CAMPANA_URL
-    : env.COMERCIAL_URL || 'https://solsalasdata-arch.github.io/corredor-fascio-xr/';
+    : env.COMERCIAL_URL || 'https://corredor-fascio-xr.vercel.app/';
   if (!valor) return null;
   const url = new URL(valor);
   if (url.protocol !== 'https:' || url.username || url.password || url.search || url.hash) {
