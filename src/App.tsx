@@ -14,14 +14,14 @@ const Taller = import.meta.env.DEV ? lazy(() => import('./dev/Taller')) : null;
 // Vista fotorrealista (renders con trazado de rayos y panorama 360°): liviana, carga aparte.
 const VistaRender = lazy(() => import('./components/VistaRender'));
 
-type Vista = 'landing' | 'viewer' | 'comparar' | 'render';
+type Vista = 'landing' | 'viewer' | 'lentes' | 'comparar' | 'render';
 
 /** La landing se inyecta desde el punto de entrada: comercial (`main.tsx`) o pública de campaña (`main-campana.tsx`). */
 export type LandingProps = { onAbrirVisor: (modoStand?: boolean) => void };
 
 const vistaInicial = (): Vista => {
   const vista = new URLSearchParams(window.location.search).get('view');
-  return vista === '3d' ? 'viewer' : vista === 'comparar' ? 'comparar' : vista === 'render' ? 'render' : 'landing';
+  return vista === '3d' ? 'viewer' : vista === 'lentes' ? 'lentes' : vista === 'comparar' ? 'comparar' : vista === 'render' ? 'render' : 'landing';
 };
 
 export default function App({ Landing }: { Landing: ComponentType<LandingProps> }) {
@@ -53,7 +53,7 @@ export default function App({ Landing }: { Landing: ComponentType<LandingProps> 
   return (
     <LimiteVisor onVolver={() => ir('landing')}>
       <Suspense fallback={<CargandoVisor />}>
-        <Visor stand={stand} vista3D={vista3D} luz={luz} onVolver={() => ir('landing')} />
+        <Visor lentes={view === 'lentes'} stand={stand} vista3D={vista3D} luz={luz} onVolver={() => ir('landing')} />
       </Suspense>
     </LimiteVisor>
   );

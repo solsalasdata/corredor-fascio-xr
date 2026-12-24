@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-import { useEffect, useMemo, useRef, type ReactNode } from 'react';
+import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { useFrame } from '@react-three/fiber';
 import { cajaMundo } from '../util/geometria';
 import { geoArbol } from '../util/arboles';
@@ -83,7 +83,7 @@ export function useCartel(texto: string, color: string, fondo = '#0b0b0b', w = 5
       ctx.fillText(texto, w / 2, h / 2 + 2);
     });
     const t = textura(c);
-    const m = new THREE.MeshStandardMaterial({ map: t, emissive: '#ffffff', emissiveMap: t, emissiveIntensity: 1.2, roughness: 0.4 });
+    const m = new THREE.MeshStandardMaterial({ map: t, emissive: '#ffffff', emissiveMap: t, emissiveIntensity: 1.2, roughness: 0.4, userData: { cartel: true } });
     registrarExtra(grupo, m);
     return m;
   }, [texto, color, fondo, w, h, grupo]);
@@ -216,6 +216,8 @@ export function Cartel({ texto, color = '#ffffff', fondo = '#1d3b6e', ancho, alt
 export function Aparecer({ children, retardo = 0, duracion = 0.9 }: { children: ReactNode; retardo?: number; duracion?: number }) {
   const ref = useRef<THREE.Group>(null);
   const t0 = useRef<number | null>(null);
+  // Mientras crece no se puede unir para los lentes (ver FusionXR).
+  const [datos] = useState(() => ({ creciendo: true }));
   useFrame(({ clock }) => {
     const g = ref.current;
     if (!g) return;
@@ -224,6 +226,7 @@ export function Aparecer({ children, retardo = 0, duracion = 0.9 }: { children: 
     const e = 1 - Math.pow(1 - k, 3);
     g.scale.set(1, Math.max(0.001, e), 1);
     g.visible = k > 0;
+    g.userData.creciendo = k < 1;
   });
-  return <group ref={ref} scale={[1, 0.001, 1]}>{children}</group>;
+  return <group ref={ref} scale={[1, 0.001, 1]} userData={datos}>{children}</group>;
 }

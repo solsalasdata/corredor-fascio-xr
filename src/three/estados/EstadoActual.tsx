@@ -1,3 +1,4 @@
+import * as THREE from 'three';
 import { T, CALLES, bordes, sobreCalle } from '../../config/trazado';
 import { CRUCES_FASCIO, SENDA_TRANSVERSAL } from '../modulos/Accesibilidad';
 import { GrupoContext, materiales } from '../util/materiales';
@@ -11,6 +12,17 @@ import { BusEnParada } from './BusEnParada';
 export const REFUGIOS_EXISTENTES = [T.paradaX + 1, T.paradaSecundariaX];
 /** Eje de los refugios existentes sobre la vereda norte (z). */
 export const Z_REFUGIO_EXISTENTE = -10.35;
+
+/** Chapa curva del refugio existente, vista por afuera y por adentro (la de adentro lleva las caras y las normales invertidas). */
+const CHAPA_REFUGIO = [false, true].map((adentro) => {
+  const g = new THREE.CylinderGeometry(1.25, 1.25, 4.6, 20, 1, true, Math.PI * 0.3, Math.PI * 0.7);
+  if (adentro) {
+    g.index!.array.reverse();
+    const n = g.attributes.normal;
+    for (let i = 0; i < n.count; i++) n.setXYZ(i, -n.getX(i), -n.getY(i), -n.getZ(i));
+  }
+  return g;
+});
 
 /**
  * ESTADO ACTUAL: vereda angosta y gastada, parada mínima sin tecnología,
@@ -68,10 +80,8 @@ export function EstadoActual({ sinNodo = false }: { sinNodo?: boolean }) {
         {REFUGIOS_EXISTENTES.slice(sinNodo ? 1 : 0, ar ? 1 : 2).map((x) => (
           <group key={x}>
             <group position={[x, hc, Z_REFUGIO_EXISTENTE]}>
-              {[1, -1].map((cara) => (
-                <mesh key={cara} position={[0, 1.2, 0]} rotation={[0, 0, Math.PI / 2]} scale={[1, cara, 1]} material={m.aceroOscuro} castShadow>
-                  <cylinderGeometry args={[1.25, 1.25, 4.6, 20, 1, true, Math.PI * 0.3, Math.PI * 0.7]} />
-                </mesh>
+              {CHAPA_REFUGIO.map((geo, i) => (
+                <mesh key={i} position={[0, 1.2, 0]} rotation={[0, 0, Math.PI / 2]} geometry={geo} material={m.aceroOscuro} castShadow />
               ))}
               {[-2.25, 0, 2.25].map((dx) => <Caja key={dx} p={[dx, 0.6, -1.22]} s={[0.07, 1.2, 0.07]} m={m.aceroOscuro} />)}
               {[-2.25, 2.25].map((dx) => <Caja key={dx} p={[dx, 1.2, 0.72]} s={[0.06, 2.4, 0.06]} m={m.aceroOscuro} />)}

@@ -14,7 +14,8 @@ import { decodificarSinXR } from '../util/gainmapSinXR';
 /** Presets de iluminación: día despejado, hora dorada, atardecer y noche. */
 const PRESETS = {
   nublado: { env: 1, fondo: 1, niebla: '#b7bcbf', sol: [-30, 70, -25], intensidadSol: 0.55, colorSol: '#f2f4f7', spot: 5, sodio: 0 },
-  dia: { env: 1.2, fondo: 1, niebla: '#c9d6e0', sol: [-28, 60, -38], intensidadSol: 2.9, colorSol: '#fff6e8', spot: 6, sodio: 0 },
+  // El sol manda sobre la luz del cielo: con el ambiente más alto las sombras de la parada y los árboles se borraban.
+  dia: { env: 0.7, fondo: 1, niebla: '#c9d6e0', sol: [-28, 60, -38], intensidadSol: 5, colorSol: '#fff6e8', spot: 6, sodio: 0 },
   dorada: { env: 0.7, fondo: 1, niebla: '#d9b394', sol: [-80, 18, -36], intensidadSol: 2.9, colorSol: '#ffb36b', spot: 14, sodio: 8 },
   tarde: { env: 0.32, fondo: 0.8, niebla: '#c79c86', sol: [-70, 16, -45], intensidadSol: 1.2, colorSol: '#ffb27a', spot: 45, sodio: 30 },
   noche: { env: 0.55, fondo: 0.9, niebla: '#0a1526', sol: [60, 70, -40], intensidadSol: 0.22, colorSol: '#9db6ff', spot: 70, sodio: 0 },
@@ -124,7 +125,6 @@ export function Entorno() {
     l.target.updateMatrixWorld();
   }, []);
   const prop = muestraPropuesta(estado), act = muestraActual(estado);
-  const sombra = enXR ? 1024 : 2048;
   return (
     <>
       {horario === 'nublado' ? (
@@ -145,10 +145,10 @@ export function Entorno() {
         intensity={pr.intensidadSol}
         color={pr.colorSol}
         castShadow
-        shadow-mapSize={[sombra, sombra]}
+        shadow-mapSize={[2048, 2048]}
         shadow-bias={-0.0004}
-        shadow-normalBias={0.04}
-        shadow-radius={horario === 'nublado' ? 10 : 7}
+        shadow-normalBias={0.05}
+        shadow-radius={horario === 'nublado' ? 10 : 2.5}
         shadow-camera-left={-55}
         shadow-camera-right={55}
         shadow-camera-top={40}
@@ -159,9 +159,10 @@ export function Entorno() {
       {/* Luz LED cálida del refugio (propuesta) */}
       <spotLight position={[T.paradaX, 2.9, -9.2]} angle={1.1} penumbra={0.8} distance={12} decay={1.6} color="#ffd59a" intensity={prop ? pr.spot : 0} target-position={[T.paradaX, 0, -9.2]} />
       {/* Luminaria de sodio existente (estado actual) */}
-      <pointLight position={[12, 7.6, 7.6]} distance={18} decay={1.5} color="#ff9a3c" intensity={act ? pr.sodio : 0} />
+      {!enXR && <pointLight position={[12, 7.6, 7.6]} distance={18} decay={1.5} color="#ff9a3c" intensity={act ? pr.sodio : 0} />}
       {/* Modo Noche: farolas de Av. Fascio y de la explanada del Ascensor encendidas */}
-      {horario === 'noche' && !enAR && (
+      {/* En los lentes no van: cada foco se calcula en cada píxel, dos veces. La noche queda con el cielo y las luminarias encendidas. */}
+      {horario === 'noche' && !enXR && (
         <>
           {[-85, -45, 12, 55].map((x) => <Foco key={'n' + x} p={[x, 7.7, -8.1]} color="#ffb469" />)}
           {prop && [-64, -28, 13, 40].map((x) => <Foco key={'p' + x} p={[x, 6.8, T.cordonPropuesta - 1]} color="#ffe9c8" />)}

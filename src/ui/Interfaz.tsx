@@ -5,6 +5,7 @@ import { propuestaConfig, type ClaveModulo } from '../config/propuestaConfig';
 import type { Horario } from '../store/useEscena';
 import { useEscena, type Estado, type ModoNav } from '../store/useEscena';
 import { solicitarXR, useSolicitudXR, xrListo } from '../three/xr/xrStore';
+import { esTelefono } from '../three/util/dispositivo';
 import './interfaz.css';
 import { Minimapa } from './Minimapa';
 import { ignorarAtajo } from './atajos';
@@ -238,7 +239,11 @@ export function Interfaz({ onVolver, onEnfocarVisor }: { onVolver?: () => void; 
 
   useEffect(() => {
     void xrListo.then(() => {
-      navigator.xr?.isSessionSupported('immersive-vr').then(setVrDisponible).catch(() => setVrDisponible(false));
+      navigator.xr?.isSessionSupported('immersive-vr').then((hay) => {
+        setVrDisponible(hay);
+        // Un celular también puede decir que admite VR (visores de cartón): ahí no se duplica la escena en memoria.
+        if (hay && !esTelefono()) useEscena.getState().setConLentes(true);
+      }).catch(() => setVrDisponible(false));
       navigator.xr?.isSessionSupported('immersive-ar').then(setArDisponible).catch(() => setArDisponible(false));
     });
   }, []);

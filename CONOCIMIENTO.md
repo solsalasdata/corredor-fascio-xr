@@ -40,6 +40,13 @@ Lo mantiene Lic. Sol Brenda Salas, autora del proyecto. Última actualización: 
 - **Quest**: realidad mixta con passthrough (`immersive-ar`) y VR.
   - El modo AR arranca alineado al refugio existente (x=1, z=−10,35) y ofrece los botones «Alinear aquí» y giro de 5°.
   - En AR no se dibuja el Ascensor, porque ya existe en la calle.
+  - **Entrada**: `/lentes` → `?view=lentes` (`src/ui/EntradaLentes.tsx`).
+  - **Rendimiento** (`src/three/xr/fusion.ts`, `FusionXR.tsx`): con lentes, las unas 2.260 piezas de los dos estados se unen
+    en unas 310 mallas antes de entrar; las originales quedan ocultas y vuelven al salir. Reglas para piezas nuevas:
+    lo que se mueve lleva `userData.movil`, los vehículos `userData.vehiculo`, y un material propio que cambia de brillo
+    en vivo `userData.cambia`. El mapa de sombras queda fijo en la sesión, sin postproceso ni focos de noche, a 72 Hz.
+  - **Maqueta sobre la mesa** (`MaquetaMesa.tsx`): usa los mismos GLB de `/ar/`, así que se actualiza con `exportar-ar`.
+  - Nada de esto se midió todavía en un visor físico: solo con el emulador.
   - Ver `src/three/xr/`.
 - **Vista fotorrealista** (`?view=render`, `src/components/VistaRender.tsx`):
   - Muestra fotos y un **panorama 360°** renderizados con trazado de rayos.
@@ -84,7 +91,7 @@ Lo mantiene Lic. Sol Brenda Salas, autora del proyecto. Última actualización: 
 
 | Parámetro | Valores | Efecto |
 |---|---|---|
-| `view` | `3d`, `comparar`, `render` (+ solo en dev: `exportar-ar`, `taller`) | Visor 3D, comparación estática, vista fotorrealista |
+| `view` | `3d`, `lentes`, `comparar`, `render` (+ solo en dev: `exportar-ar`, `taller`) | Visor 3D, comparación estática, vista fotorrealista |
 | `vista` | `refugio`, `ascensor`, `corredor`, `nodo` | Toma inicial del visor |
 | `luz` | `dia`, `dorada`, `tarde`, `noche`, `nublado` | Horario (inicial: `dia`, soleado) |
 | `modo` | `stand` | Recorrido automático tipo stand |

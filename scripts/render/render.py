@@ -9,6 +9,8 @@ Uso (con Blender instalado como módulo de Python, `pip install bpy`):
     [{"nombre": "parada", "pos": [14, 1.7, 6], "mira": [-6, 1.2, -10], "fov": 55, "w": 1600, "h": 900},
      {"nombre": "parada-360", "pos": [2, 1.65, -8.6], "pano": true, "w": 4096, "h": 2048}]
 `fov` es el campo vertical en grados (igual que la cámara de three.js).
+Con `"estereo": true` un panorama sale en dos imágenes (`nombre_L.png` y `nombre_R.png`, una por ojo) para verlo con
+profundidad en los anteojos.
 """
 import json
 import math
@@ -223,7 +225,18 @@ for t in tomas:
             cam_datos.cycles.panorama_type = 'EQUIRECTANGULAR'
         # mira hacia -Z de three (al norte) con el horizonte derecho
         cam.rotation_euler = (math.pi / 2, 0, math.radians(t.get('rumbo', 0)))
+        estereo = bool(t.get('estereo'))
+        escena.render.use_multiview = estereo
+        if estereo:
+            escena.render.views_format = 'STEREO_3D'
+            escena.render.image_settings.views_format = 'INDIVIDUAL'
+            cam_datos.stereo.use_spherical_stereo = True
+            cam_datos.stereo.convergence_mode = 'PARALLEL'
+            cam_datos.stereo.interocular_distance = 0.064
+            # al mirar hacia el cenit o el piso los ojos se juntan: evita la visión doble en los polos
+            cam_datos.stereo.use_pole_merge = True
     else:
+        escena.render.use_multiview = False
         cam_datos.type = 'PERSP'
         cam_datos.sensor_fit = 'VERTICAL'
         cam_datos.angle_y = math.radians(t.get('fov', 55))
