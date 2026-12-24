@@ -162,14 +162,19 @@ public/fonts        Inter (OFL)
 - **Vistas rápidas**: teclas `1`–`4`.
 - **Calidad reducida** (en Más opciones): baja la resolución de dibujo a 1× y desactiva sombras, oclusión ambiental y multisampling de postproceso. Conserva la geometría y la paleta. No cambia VR/AR ni el modo Render.
 - **Modo Render (Ocultar UI)**: botón superior o tecla `H`. Deja solo la escena 3D, con selector Día despejado / Hora dorada y botón **Capturar Render PNG** (descarga en 3840 px de ancho, sin interfaz; ancho editable en `escena.anchoCapturaPx`).
-- **VR (Meta Quest)**: joystick izquierdo camina, derecho gira; gatillo para tocar botones y hotspots.
+- **Entrada para lentes** (`/lentes`): dirección corta para escribir en el navegador de los lentes. Prepara la escena y
+  ofrece caminar por la parada (VR), la maqueta sobre la mesa y la parada a tamaño real (realidad mixta) y la foto 360°.
+  Donde no hay versión inmersiva (un celular, por ejemplo) ofrece la foto 360°, la maqueta AR y el visor en pantalla.
+- **VR (Meta Quest)**: señalar el piso y tocar para ir a ese lugar (también con las manos); joystick izquierdo camina, derecho gira; gatillo para tocar botones y hotspots.
   En VR el "Recorrido automático" salta entre waypoints y alterna Antes/Después.
 - **Realidad mixta (Meta Quest 3 / 3S, botón AR)**: se ve la calle real por las cámaras del casco y encima solo lo nuevo
   de la propuesta (el Ascensor Urbano 2 ya existe, así que no se superpone). Para que calce: pararse en la parada real
   mirando hacia el Ascensor y tocar **Alinear aquí** en el menú; después **Girar 5° izq./der.** hasta que el cordón
   virtual coincida con el real. En este modo se camina de verdad (sin joystick ni saltos). El menú sigue a la cabeza
   y se achica con **Ocultar**. Los modelos de controles y manos se sirven desde `public/xr-perfiles/` (sin CDN).
-- **Probar sin casco**: `npm run dev` y abrir `/?view=3d&emular=quest3` (Quest 3 emulado con IWER);
+- **Maqueta en la mesa** (menú de realidad mixta): la avenida en miniatura en cualquier ambiente. Se agarra con el
+  gatillo o pellizcando; el menú cambia el tamaño, el giro y Hoy/Propuesta.
+- **Probar sin casco**: `npm run dev` y abrir `/?view=3d&emular=quest3` o `/?view=lentes&emular=quest3` (Quest 3 emulado con IWER);
   `npm run probar-casco` graba un recorrido de la vista en el casco (ver `scripts/probar-casco.mjs`).
 
 Los dos builds muestran y comprueban presupuestos: 100 KiB de JS gzip para la landing, 600 KiB de JS gzip adicional para el visor, 600 KiB para la página y motor AR (texto y JS gzip, WASM sin compresión) y 1800 KiB por GLB. Son límites de transferencia, no una medición de FPS; para comparar fluidez, medí la misma escena y horario con ambos ajustes en un teléfono Android y en un visor físico.
