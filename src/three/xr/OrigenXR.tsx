@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-import { useEffect, useRef } from 'react';
+import { Suspense, useEffect, useRef } from 'react';
 import { useFrame, useThree } from '@react-three/fiber';
 import { XROrigin, useXR, useXRControllerLocomotion } from '@react-three/xr';
 import { propuestaConfig } from '../../config/propuestaConfig';
@@ -8,6 +8,7 @@ import { useEscena } from '../../store/useEscena';
 import { alturaPiso, waypointPendiente, waypointPorId, yawHacia } from '../navegacion/waypoints';
 import type { Waypoint } from '../../config/propuestaConfig';
 import { PanelVR } from './PanelVR';
+import { MaquetaMesa } from './MaquetaMesa';
 import { cerrarSesionXR } from './xrStore';
 import { PUNTO_ALINEACION, registrarOrigenXR } from './ajusteAR';
 
@@ -25,6 +26,7 @@ export function OrigenXR() {
   // Modo Render (capturas limpias): sin el menú flotante.
   const modoRender = useEscena((s) => s.modoRender);
   const ar = enXR && modo === 'immersive-ar';
+  const mesa = useEscena((s) => s.vistaAR === 'mesa');
   const tour = useRef({ t: 0, ultimoWp: 0, ultimoEstado: 0, idx: 0 });
   const camaraXR = useThree((s) => s.gl.xr.getCamera());
 
@@ -88,11 +90,59 @@ export function OrigenXR() {
   });
 
   return (
+    <>
+    {enXR && !ar && <PisoCaminable origen={ref} />}
     <XROrigin ref={ref}>
       {/* El joystick solo existe en VR: montado aparte para que en AR no pueda mover el origen alineado. */}
       {enXR && !ar && <LocomocionVR origen={ref} />}
       {enXR && !modoRender && <PanelVR />}
+      {ar && mesa && <Suspense fallback={null}><MaquetaMesa /></Suspense>}
     </XROrigin>
+    </>
+  );
+}
+
+/** Distancia máxima (m) de cada salto al señalar el piso. */
+const SALTO_MAX = 14;
+
+/**
+ * Moverse sin joystick: se señala un lugar del piso y se toca (gatillo, pellizco o la mirada, según los lentes).
+ * Sirve en cualquier modelo, también en los que solo tienen seguimiento de manos.
+ */
+function PisoCaminable({ origen }: { origen: React.RefObject<THREE.Group | null> }) {
+  const marca = useRef<THREE.Mesh>(null);
+  const cam = useThree((s) => s.gl.xr.getCamera());
+  const lim = T.lineaFachada - 0.35;
+  const cabeza = () => cam.getWorldPosition(new THREE.Vector3());
+  const alcanza = (p: THREE.Vector3) => { const h = cabeza(); return Math.hypot(p.x - h.x, p.z - h.z) <= SALTO_MAX; };
+  return (
+    <>
+      <mesh
+        position={[0, T.alturaCordon, 0]}
+        rotation={[-Math.PI / 2, 0, 0]}
+        onPointerMove={(e) => {
+          const m = marca.current;
+          if (!m) return;
+          m.visible = alcanza(e.point);
+          m.position.set(e.point.x, T.alturaCordon + 0.02, e.point.z);
+        }}
+        onPointerOut={() => { if (marca.current) marca.current.visible = false; }}
+        onClick={(e) => {
+          const g = origen.current;
+          if (!g || !alcanza(e.point)) return;
+          const h = cabeza();
+          g.position.x += e.point.x - h.x;
+          g.position.z += e.point.z - h.z;
+        }}
+      >
+        <planeGeometry args={[T.largoTramo - 40, 2 * lim]} />
+        <meshBasicMaterial colorWrite={false} depthWrite={false} />
+      </mesh>
+      <mesh ref={marca} visible={false} rotation={[-Math.PI / 2, 0, 0]}>
+        <ringGeometry args={[0.22, 0.3, 32]} />
+        <meshBasicMaterial color={propuestaConfig.paletaCampana.primario} toneMapped={false} depthWrite={false} transparent opacity={0.9} />
+      </mesh>
+    </>
   );
 }
 

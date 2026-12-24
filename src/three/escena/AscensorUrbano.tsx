@@ -68,7 +68,7 @@ function useMaterialesLocales() {
     () => nombrar({
       grafito: new THREE.MeshStandardMaterial({ color: '#33363b', metalness: 0.35, roughness: 0.55 }),
       gris: new THREE.MeshStandardMaterial({ color: '#7f858c', metalness: 0.7, roughness: 0.4 }),
-      terracota: new THREE.MeshStandardMaterial({ color: '#a4402c', roughness: 0.7 }),
+      terracota: new THREE.MeshStandardMaterial({ color: '#a4402c', roughness: 0.7, userData: { cambia: true } }),
       hormigonClaro: conFoto(new THREE.MeshStandardMaterial({ ...tHormigonPeinado, roughness: 0.9, bumpScale: 1.5 }), 'hormigon', { repite: 3 / 2.4, tinte: '#f4f0e8' }),
       piedra: conFoto(new THREE.MeshStandardMaterial({ ...tPiedraBola, roughness: 0.95 }), 'piedra', { repite: 1 }),
       ladrillo: conFoto(new THREE.MeshStandardMaterial({ ...tLadrilloVisto, roughness: 0.88, bumpScale: 2.5 }), 'ladrillo', { repite: 1 }),
@@ -373,7 +373,7 @@ export function AscensorUrbano({ soloNodo = false }: { soloNodo?: boolean }) {
         ))}
         <Bloque x={[CX - 2.5, CX + 2.5]} y={[hc + 4.6, hc + 5.6]} z={[zTorre1 - 0.2, zTorre0 + 0.2]} m={ml.grafito} />
         <Bloque x={[CX - 2.6, CX + 2.6]} y={[-DESNIVEL, -DESNIVEL + 0.2]} z={[zTorre1 - 3, zTorre0 + 0.4]} m={ml.hormigonClaro} />
-        <group ref={cabina} position={[CX, 0, (zTorre0 + zTorre1) / 2]}>
+        <group ref={cabina} userData={{ movil: true }} position={[CX, 0, (zTorre0 + zTorre1) / 2]}>
           <Caja p={[0, 1.25, 0]} s={[2.4, 2.5, 2.4]} m={m.vidrioOscuro} />
           <Caja p={[0, 2.55, 0]} s={[2.5, 0.12, 2.5]} m={ml.terracota} />
         </group>

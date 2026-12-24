@@ -474,7 +474,7 @@ export const Auto = forwardRef<THREE.Group, { pintura?: number; position?: V3; r
   const xEsp = md.inv[1] - 0.16, yEsp = evalCurva(md.cintura, xEsp) + 0.1;
   const zEsp = g.cu.zLado(xEsp, yEsp - 0.12) + 0.075;
   return (
-    <group ref={ref} position={position} rotation={rotation} visible={ver}>
+    <group ref={ref} position={position} rotation={rotation} visible={ver} userData={{ vehiculo: true, movil: haz }}>
       {haz && <HazFaros x={md.xf} y={md.faro.y0} />}
       <Sombra largo={md.xf - md.xr} ancho={md.ancho} />
       <mesh geometry={g.cuerpo} material={cuerpoMats} castShadow receiveShadow />
@@ -690,7 +690,7 @@ export const Colectivo = forwardRef<THREE.Group, { linea?: string; destino?: str
     const L = L_BUS, W = W_BUS, H = H_BUS, y0 = Y0_BUS;
     const xF = gb.cu.xExtremo(y0 + 0.2, 0, 1), xR = gb.cu.xExtremo(y0 + 0.2, 0, -1);
     return (
-      <group ref={ref} position={position} rotation={rotation} visible={ver}>
+      <group ref={ref} position={position} rotation={rotation} visible={ver} userData={{ vehiculo: true, movil: true }}>
         <HazFaros x={L / 2} y={0.62} />
         <Sombra largo={L} ancho={W} />
         <mesh geometry={gb.cuerpo} material={mats} castShadow receiveShadow />

@@ -9,6 +9,9 @@ import { create } from 'zustand';
 const emularQuest = import.meta.env.DEV && typeof location !== 'undefined'
   && new URLSearchParams(location.search).get('emular') === 'quest3';
 
+/** Quien usa lentes por primera vez aprieta despacio: con los 300 ms por defecto el toque se perdía. */
+const TOQUE = { clickThresholdMs: 1200 };
+
 /** Store WebXR (Meta Quest 3 / 3S): controles Touch Plus y seguimiento de manos, VR completo y realidad mixta. */
 export const xrStore = createXRStore({
   emulate: false,
@@ -16,9 +19,14 @@ export const xrStore = createXRStore({
   // Modelos de los controles del Quest 2/3/3S/Pro y de las manos servidos por la propia app (sin depender del CDN ni
   // del wifi del lugar). Los demás controles (p. ej. Quest 1) siguen viniendo de jsDelivr: ver public/xr-perfiles/profilesList.json.
   baseAssetPath: typeof document === 'undefined' ? undefined : new URL('xr-perfiles/', document.baseURI).href,
-  foveation: 0.5,
-  controller: { teleportPointer: false },
-  hand: { teleportPointer: false },
+  // Más nitidez en el centro de la mirada y menos en los bordes.
+  foveation: 0.7,
+  // Por defecto se pediría la frecuencia más alta (120 Hz en el Quest 3), que esta escena no sostiene: mejor 72 parejos.
+  frameRate: (disponibles) => Array.from(disponibles).sort((a, b) => a - b).find((f) => f >= 72) ?? false,
+  controller: { teleportPointer: false, rayPointer: TOQUE, grabPointer: TOQUE },
+  hand: { teleportPointer: false, rayPointer: TOQUE, touchPointer: TOQUE, grabPointer: TOQUE },
+  gaze: TOQUE,
+  transientPointer: TOQUE,
 });
 
 type Modo = 'VR' | 'AR';

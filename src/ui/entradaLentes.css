@@ -1,0 +1,14 @@
+.lentes { position: absolute; inset: 0; overflow: auto; display: grid; place-items: center; padding: 24px 16px; background: rgba(8, 20, 38, 0.72); color: #fff; font-family: 'Outfit', Inter, system-ui, sans-serif; z-index: 5; }
+.lentes-caja { width: min(100%, 620px); display: grid; gap: 14px; }
+.lentes-firma { margin: 0; font-size: 15px; color: #c3d5ea; }
+.lentes h1 { margin: 0; font-size: clamp(30px, 6vw, 46px); line-height: 1.05; font-weight: 700; text-wrap: balance; color: #fff; }
+.lentes-estado { margin: 0 0 6px; font-size: 19px; line-height: 1.4; color: #e6eef8; }
+.lentes-caja > a, .lentes-caja > button:not(.lentes-volver) { display: grid; gap: 4px; padding: 20px 24px; min-height: 84px; align-content: center; text-align: left; text-decoration: none; font: inherit; color: #fff; background: #16335a; border: 2px solid #38598a; border-radius: 14px; cursor: pointer; }
+.lentes-caja > .principal:is(a, button) { background: #1c63b8; border-color: #7db4f2; }
+.lentes-caja b { font-size: 23px; font-weight: 700; }
+.lentes-caja span { font-size: 16px; color: #dbe7f5; }
+.lentes-caja > :is(a, button):hover:not(:disabled) { border-color: #fff; }
+.lentes-caja > :is(a, button):focus-visible { outline: 3px solid #fff; outline-offset: 3px; }
+.lentes-caja button:disabled { opacity: 0.55; cursor: progress; }
+.lentes-error { margin: 0; padding: 12px 16px; border-radius: 10px; background: #7a1f22; font-size: 17px; }
+.lentes-volver { justify-self: start; padding: 12px 0; min-height: 48px; font: inherit; font-size: 17px; color: #c3d5ea; background: none; border: 0; text-decoration: underline; cursor: pointer; }

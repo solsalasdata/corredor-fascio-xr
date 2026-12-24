@@ -1,16 +1,18 @@
 import { useEffect, useRef, useState } from 'react';
 import * as THREE from 'three';
+import { esTelefono } from '../three/util/dispositivo';
 import './vistaRender.css';
 
 /**
  * Vista fotorrealista: imágenes renderizadas con trazado de rayos (Blender Cycles, `scripts/render/`).
  * El panorama 360° se mira arrastrando, moviendo el celular (giroscopio) o dentro de los anteojos (WebXR VR).
- * Pesa como una foto: funciona en cualquier celular.
+ * Pesa como una foto: funciona en cualquier celular. En los anteojos se usa la versión estéreo (una imagen por ojo, de
+ * más resolución), que se baja recién ahí y da profundidad real.
  */
 
 const BASE = import.meta.env.BASE_URL + 'render/';
 const TOMAS = [
-  { id: '360', titulo: '360° en la parada', src: BASE + 'parada-360.webp', pano: true },
+  { id: '360', titulo: '360° en la parada', src: BASE + 'parada-360.webp', ojos: [BASE + 'parada-360-izq.webp', BASE + 'parada-360-der.webp'], pano: true },
   { id: 'anden', titulo: 'Andén', src: BASE + 'render-anden.webp', pano: false },
   { id: 'calle', titulo: 'Desde la calle', src: BASE + 'render-parada.webp', pano: false },
 ] as const;
@@ -29,7 +31,7 @@ function orientar(q: THREE.Quaternion, alpha: number, beta: number, gamma: numbe
   q.multiply(q0.setFromAxisAngle(zee, -orient));
 }
 
-function Panorama({ src }: { src: string }) {
+function Panorama({ src, ojos }: { src: string; ojos: readonly string[] }) {
   const lienzo = useRef<HTMLDivElement>(null);
   const [cargando, setCargando] = useState(true);
   const [giro, setGiro] = useState<'no' | 'disponible' | 'activo'>(() => ('DeviceOrientationEvent' in window && matchMedia('(pointer: coarse)').matches ? 'disponible' : 'no'));
@@ -60,6 +62,25 @@ function Panorama({ src }: { src: string }) {
       mat.needsUpdate = true;
       setCargando(false);
     });
+
+    // Estéreo: una esfera por ojo. Three.js dibuja la capa 1 solo en el ojo izquierdo y la 2 solo en el derecho.
+    const estereo: THREE.Mesh<THREE.SphereGeometry, THREE.MeshBasicMaterial>[] = [];
+    let desmontado = false;
+    const cargarEstereo = async () => {
+      if (estereo.length || renderer.capabilities.maxTextureSize < 6144) return;
+      const texturas = await Promise.all(ojos.map((o) => new THREE.TextureLoader().loadAsync(o))).catch(() => null);
+      if (!texturas) return; // sin la versión estéreo queda el panorama común
+      if (desmontado) { texturas.forEach((t) => t.dispose()); return; }
+      texturas.forEach((t, i) => {
+        t.colorSpace = THREE.SRGBColorSpace;
+        t.anisotropy = 4;
+        const m = new THREE.Mesh(geo, new THREE.MeshBasicMaterial({ map: t }));
+        m.layers.set(i + 1);
+        renderer.initTexture(t);
+        escena.add(m);
+        estereo.push(m);
+      });
+    };
 
     // Mirada: arrastrar (yaw/pitch), rueda o pellizco (zoom)
     // arranca mirando el refugio (centro del equirectangular)
@@ -106,28 +127,37 @@ function Panorama({ src }: { src: string }) {
       entrarVR: async () => {
         const s = await navigator.xr?.requestSession('immersive-vr', { optionalFeatures: ['local-floor'] }).catch(() => null);
         if (!s) return;
-        // En los anteojos la esfera se centra en la cabeza (altura de ojos de pie)
-        esfera.position.set(0, 0, 0);
         await renderer.xr.setSession(s);
       },
     };
-    navigator.xr?.isSessionSupported('immersive-vr').then(setVr).catch(() => setVr(false));
+    navigator.xr?.isSessionSupported('immersive-vr').then((hay) => {
+      setVr(hay);
+      if (hay && !esTelefono()) void cargarEstereo();
+    }).catch(() => setVr(false));
 
     const rad = THREE.MathUtils.degToRad;
     renderer.setAnimationLoop(() => {
       if (usarGiro.on) orientar(camara.quaternion, rad(usarGiro.a), rad(usarGiro.b), rad(usarGiro.g), rad((screen.orientation?.angle as number) ?? 0));
       else camara.quaternion.setFromEuler(new THREE.Euler(pitch, yaw, 0, 'YXZ'));
+      // La foto se tomó desde un punto fijo: las esferas acompañan a la cabeza para que no se deforme al moverse.
+      const enLentes = renderer.xr.isPresenting;
+      esfera.visible = !(enLentes && estereo.length);
+      for (const m of [esfera, ...estereo]) {
+        if (enLentes) m.position.copy(renderer.xr.getCamera().position); else m.position.set(0, 0, 0);
+      }
       renderer.render(escena, camara);
     });
     return () => {
+      desmontado = true;
       renderer.setAnimationLoop(null);
       removeEventListener('resize', redimensionar);
       removeEventListener('deviceorientation', orientacion);
       renderer.xr.getSession()?.end().catch(() => {});
-      mat.map?.dispose(); mat.dispose(); geo.dispose(); renderer.dispose();
+      for (const m of [mat, ...estereo.map((e) => e.material)]) { m.map?.dispose(); m.dispose(); }
+      geo.dispose(); renderer.dispose();
       renderer.domElement.remove();
     };
-  }, [src]);
+  }, [src, ojos]);
 
   return (
     <div className="vr360" ref={lienzo} aria-label="Panorama 360° de la parada: arrastrá para mirar alrededor">
@@ -154,7 +184,7 @@ export default function VistaRender({ onVolver }: { onVolver: () => void }) {
           ))}
         </nav>
       </header>
-      {actual.pano ? <Panorama src={actual.src} /> : <img className="vrender-foto" src={actual.src} alt={`Render fotorrealista: ${actual.titulo}`} />}
+      {actual.pano ? <Panorama src={actual.src} ojos={actual.ojos} /> : <img className="vrender-foto" src={actual.src} alt={`Render fotorrealista: ${actual.titulo}`} />}
       <p className="vrender-pie">Render con trazado de rayos del modelo 3D · Representación ilustrativa de la propuesta</p>
     </main>
   );

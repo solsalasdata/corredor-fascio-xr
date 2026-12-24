@@ -1,7 +1,7 @@
 import { Suspense, useEffect, useState } from 'react';
 import { Canvas, useThree } from '@react-three/fiber';
 import { XR } from '@react-three/xr';
-import { Euler, Matrix4, Vector3 } from 'three';
+import { AgXToneMapping, Euler, Matrix4, Vector3 } from 'three';
 import { xrStore } from './xr/xrStore';
 import { muestraActual, muestraPropuesta, useEscena } from '../store/useEscena';
 import { Entorno } from './escena/Entorno';
@@ -23,6 +23,7 @@ import { PostEfectos } from './PostEfectos';
 import { ControlesCamara } from './navegacion/ControlesCamara';
 import { VISTA_INICIAL } from './navegacion/waypoints';
 import { OrigenXR } from './xr/OrigenXR';
+import { FusionXR } from './xr/FusionXR';
 import { PanelSimulador } from './xr/PanelSimulador';
 import { esMovil } from './util/dispositivo';
 import { Escaneo } from './escaneo/Escaneo';
@@ -63,6 +64,10 @@ export function Escena() {
   const estado = useEscena((s) => s.estado);
   // Realidad mixta (passthrough): solo se dibuja lo nuevo de la propuesta sobre la calle real.
   const ar = useEscena((s) => s.enAR);
+  // Maqueta sobre la mesa: no se dibuja nada a tamaño real.
+  const mesa = useEscena((s) => s.enAR && s.vistaAR === 'mesa');
+  // Con lentes, los dos estados quedan montados (y unidos en pocas mallas): el antes y después cambia sin tirones.
+  const conLentes = useEscena((s) => s.conLentes || s.enXR);
   const sim = useEscena((s) => s.simVR && !s.enXR);
   // Passthrough simulado: la calle del Estado Actual hace de «mundo real» y la parada nueva se superpone.
   const simAR = useEscena((s) => s.simVR && s.simAR && !s.enXR);
@@ -76,7 +81,9 @@ export function Escena() {
       shadows={reducida ? false : 'percentage'}
       dpr={reducida ? 1 : [1, esMovil ? 1.5 : 1.75]}
       camera={camaraInicial}
-      gl={{ antialias: true, powerPreference: 'high-performance', preserveDrawingBuffer: false }}
+      gl={{ antialias: true, powerPreference: 'high-performance', preserveDrawingBuffer: false,
+        // En los lentes no hay postproceso: el mismo tono AgX lo aplica el renderizador.
+        toneMapping: AgXToneMapping }}
       onCreated={({ gl }) => {
         gl.localClippingEnabled = true;
         gl.domElement.tabIndex = -1;
@@ -90,16 +97,23 @@ export function Escena() {
         <Suspense fallback={null}>
           <Entorno />
           {pideReal && <Escaneo />}
+          <group userData={{ fusion: 'comun' }}>
           {!ar && !real && <Calle />}
           {!ar && !real && <Fachadas />}
           {!ar && !real && <Tendido />}
           {!ar && !real && <Trafico />}
           {/* El Ascensor Urbano 2 ya existe: en realidad mixta se ve el real por la cámara, no se superpone el modelo. */}
           {!ar && <AscensorUrbano soloNodo={real} />}
-          {!real && (muestraActual(estado) || simAR) && <EstadoActual sinNodo={simAR && estado === 'propuesta'} />}
-          {muestraPropuesta(estado) && <PropuestaRemodelada />}
-          {!sim && <Hotspots />}
-          <Guia />
+          </group>
+          <group userData={{ fusion: 'actual' }} visible={!mesa && (muestraActual(estado) || simAR)}>
+            {!real && (conLentes || muestraActual(estado) || simAR) && <EstadoActual sinNodo={simAR && estado === 'propuesta'} />}
+          </group>
+          <group userData={{ fusion: 'propuesta' }} visible={!mesa && muestraPropuesta(estado)}>
+            {(conLentes || muestraPropuesta(estado)) && <PropuestaRemodelada />}
+          </group>
+          {!sim && !mesa && <Hotspots />}
+          {!mesa && <Guia />}
+          {conLentes && !real && <FusionXR ar={ar} />}
           {!ar && <Comparador />}
           <VistaTecnica />
           <PostEfectos reducida={reducida} />

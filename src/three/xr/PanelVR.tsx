@@ -4,7 +4,7 @@ import { useFrame, useThree } from '@react-three/fiber';
 import { Text } from '@react-three/drei';
 import { propuestaConfig } from '../../config/propuestaConfig';
 import { useEscena } from '../../store/useEscena';
-import { FUENTE_BOLD, FUENTE_EXTRA } from '../util/fuentes';
+import { FUENTE_BOLD } from '../util/fuentes';
 import { solicitarXR, useSolicitudXR } from './xrStore';
 import { alinearAqui, girarModelo } from './ajusteAR';
 
@@ -75,8 +75,12 @@ export function PanelVR() {
   const solicitud = useSolicitudXR((st) => st.solicitud);
   const textoModo = (modo: 'VR' | 'AR', texto: string) =>
     solicitud?.modo !== modo ? texto : solicitud.estado === 'fallida' ? `Reintentar ${modo}` : `Abriendo ${modo}…`;
-  const [abierto, setAbierto] = useState(true);
+  const mesa = s.enAR && s.vistaAR === 'mesa';
+  // Con la maqueta delante el menú arranca achicado: abierto la taparía.
+  const [abierto, setAbierto] = useState(!mesa);
+  useEffect(() => setAbierto(!mesa), [mesa]);
   const A = 0.4, B = 0.262;
+  const noche = () => s.setHorario(s.horario === 'noche' ? propuestaConfig.escena.horarioInicial : 'noche');
   if (!abierto) {
     return (
       <SigueCabeza>
@@ -93,7 +97,7 @@ export function PanelVR() {
         <boxGeometry args={[0.9, 0.62, 0.01]} />
         <meshBasicMaterial color={P.oscuro} transparent opacity={0.86} toneMapped={false} />
       </mesh>
-      <Text font={FUENTE_EXTRA} fontSize={0.026} color="#fff" anchorX="center" position={[-0.075, 0.265, 0.002]}>{propuestaConfig.hud.titulo} · {propuestaConfig.hud.lugar}</Text>
+      <Text font={FUENTE_BOLD} fontSize={0.026} color="#fff" anchorX="center" position={[-0.075, 0.265, 0.008]} renderOrder={2}>{propuestaConfig.hud.titulo} · {propuestaConfig.hud.lugar}</Text>
       <Boton x={0.37} y={0.265} w={0.14} h={0.05} texto="Ocultar" onClick={() => setAbierto(false)} />
       {/* 1 · Estado */}
       <Boton x={-0.205} y={0.18} w={A} texto="Estado Actual" activo={s.estado === 'actual'} color={P.alerta} onClick={() => s.setEstado('actual')} />
@@ -101,31 +105,47 @@ export function PanelVR() {
       {/* 2 · Realidad mixta / VR */}
       <Boton x={-0.205} y={0.065} w={A} texto={textoModo('AR', 'Modo Realidad Mixta (AR)')} activo={s.enAR} onClick={() => { if (!s.enAR) void solicitarXR('AR'); }} />
       <Boton x={0.205} y={0.065} w={A} texto={textoModo('VR', 'Modo VR Completo')} activo={!s.enAR} onClick={() => { if (s.enAR) void solicitarXR('VR'); }} />
-      {/* 3 · Iluminación (en realidad mixta la luz es la real: el lugar lo ocupa el colectivo virtual) */}
-      {s.enAR ? (
-        <Boton x={-0.205} y={-0.05} w={A} texto={s.vehiculos ? 'Ocultar Colectivo' : 'Ver Colectivo'} activo={!s.vehiculos} onClick={() => s.setVehiculos(!s.vehiculos)} />
-      ) : (
-        <Boton x={-0.205} y={-0.05} w={A} texto={s.horario === 'dia' ? 'Día · Sol' : 'Día · Nublado'} activo={s.horario !== 'noche'} onClick={() => s.setHorario(s.horario === 'nublado' ? 'dia' : s.horario === 'dia' ? 'nublado' : propuestaConfig.escena.horarioInicial)} />
-      )}
-      <Boton x={0.205} y={-0.05} w={A} texto="Noche" activo={s.horario === 'noche'} onClick={() => s.setHorario(s.horario === 'noche' ? propuestaConfig.escena.horarioInicial : 'noche')} />
-      {/* 4 · VR: vehículos y saltos rápidos. Realidad mixta: calzar el modelo con la calle real. */}
+      {/* 3 · VR: iluminación. Realidad mixta: maqueta sobre la mesa o parada a tamaño real (la luz del lugar es la real). */}
       {s.enAR ? (
         <>
-          <Boton x={-0.274} y={-0.165} w={B} texto="Girar 5° izq." onClick={() => girarModelo(5)} />
-          <Boton x={0} y={-0.165} w={B} texto="Alinear aquí" onClick={() => alinearAqui()} />
-          <Boton x={0.274} y={-0.165} w={B} texto="Girar 5° der." onClick={() => girarModelo(-5)} />
+          <Boton x={-0.274} y={-0.05} w={B} texto="Maqueta en la mesa" activo={mesa} onClick={() => s.setVistaAR('mesa')} />
+          <Boton x={0} y={-0.05} w={B} texto="Parada a tamaño real" activo={!mesa} onClick={() => s.setVistaAR('real')} />
+          {mesa
+            ? <Boton x={0.274} y={-0.05} w={B} texto="Girar maqueta" onClick={() => s.girarMaqueta(45)} />
+            : <Boton x={0.274} y={-0.05} w={B} texto="Noche" activo={s.horario === 'noche'} onClick={noche} />}
         </>
       ) : (
+        <>
+          <Boton x={-0.205} y={-0.05} w={A} texto={s.horario === 'dia' ? 'Día · Sol' : 'Día · Nublado'} activo={s.horario !== 'noche'} onClick={() => s.setHorario(s.horario === 'nublado' ? 'dia' : s.horario === 'dia' ? 'nublado' : propuestaConfig.escena.horarioInicial)} />
+          <Boton x={0.205} y={-0.05} w={A} texto="Noche" activo={s.horario === 'noche'} onClick={noche} />
+        </>
+      )}
+      {/* 4 · VR: vehículos y saltos rápidos. Realidad mixta: tamaño de la maqueta, o calzar el modelo con la calle real. */}
+      {!s.enAR ? (
         <>
           <Boton x={-0.274} y={-0.165} w={B} texto={s.vehiculos ? 'Ocultar Vehículos' : 'Ver Vehículos'} activo={!s.vehiculos} onClick={() => s.setVehiculos(!s.vehiculos)} />
           <Boton x={0} y={-0.165} w={B} texto="Parada Educativa" activo={s.waypoint?.id === 'refugio'} onClick={() => s.irAWaypoint('refugio')} />
           <Boton x={0.274} y={-0.165} w={B} texto="Ascensor Urbano 2" activo={s.waypoint?.id === 'ascensor'} onClick={() => s.irAWaypoint('ascensor')} />
         </>
+      ) : mesa ? (
+        <>
+          <Boton x={-0.205} y={-0.165} w={A} texto="Más chica" onClick={() => s.escalarMaqueta(1 / 1.25)} />
+          <Boton x={0.205} y={-0.165} w={A} texto="Más grande" onClick={() => s.escalarMaqueta(1.25)} />
+        </>
+      ) : (
+        <>
+          <Boton x={-0.31} y={-0.165} w={0.195} texto="Girar 5° izq." onClick={() => girarModelo(5)} />
+          <Boton x={-0.103} y={-0.165} w={0.195} texto="Alinear aquí" onClick={() => alinearAqui()} />
+          <Boton x={0.103} y={-0.165} w={0.195} texto="Girar 5° der." onClick={() => girarModelo(-5)} />
+          <Boton x={0.31} y={-0.165} w={0.195} texto={s.vehiculos ? 'Ocultar Colectivo' : 'Ver Colectivo'} activo={!s.vehiculos} onClick={() => s.setVehiculos(!s.vehiculos)} />
+        </>
       )}
-      <Text font={FUENTE_BOLD} fontSize={0.013} color="#9fb3c8" anchorX="center" maxWidth={0.84} textAlign="center" position={[0, -0.262, 0.002]}>
-        {s.enAR
-          ? 'Parate en el medio del refugio actual, mirando por la vereda hacia el Ascensor, y tocá «Alinear aquí» · girá de a 5° hasta que el cordón coincida'
-          : 'Apuntá y apretá el gatillo, o tocá el botón con la mano · Joystick izq.: caminar · der.: girar'}
+      <Text font={FUENTE_BOLD} fontSize={0.013} color="#9fb3c8" anchorX="center" maxWidth={0.84} textAlign="center" position={[0, -0.262, 0.008]}>
+        {mesa
+          ? 'Agarrá la maqueta con el gatillo o pellizcando y movela adonde quieras · caminá alrededor para verla de cerca'
+          : s.enAR
+          ? 'En la avenida: parate en el medio del refugio actual, mirando por la vereda hacia el Ascensor, y tocá «Alinear aquí» · girá de a 5° hasta que el cordón coincida'
+          : 'Señalá el piso y apretá el gatillo (o pellizcá) para ir a ese lugar · Joystick izq.: caminar · der.: girar'}
       </Text>
     </group>
     </SigueCabeza>
