@@ -137,6 +137,7 @@ function Panorama({ src, ojos }: { src: string; ojos: readonly string[] }) {
     }).catch(() => setVr(false));
 
     const rad = THREE.MathUtils.degToRad;
+    let pintado = '';
     renderer.setAnimationLoop(() => {
       if (usarGiro.on) orientar(camara.quaternion, rad(usarGiro.a), rad(usarGiro.b), rad(usarGiro.g), rad((screen.orientation?.angle as number) ?? 0));
       else camara.quaternion.setFromEuler(new THREE.Euler(pitch, yaw, 0, 'YXZ'));
@@ -147,6 +148,10 @@ function Panorama({ src, ojos }: { src: string; ojos: readonly string[] }) {
         if (enLentes) m.position.copy(renderer.xr.getCamera().position); else m.position.set(0, 0, 0);
         m.rotation.y = enLentes ? -Math.PI / 2 : 0; // al ponerse los lentes, la parada queda adelante
       }
+      // Fuera de los lentes solo se redibuja si cambió algo: quieto no gasta batería ni traba equipos lentos.
+      const vista = [...camara.quaternion.toArray(), camara.fov, renderer.domElement.width, renderer.domElement.height, mat.map?.uuid].join();
+      if (!enLentes && vista === pintado) return;
+      pintado = enLentes ? '' : vista;
       renderer.render(escena, camara);
     });
     return () => {
