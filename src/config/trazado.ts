@@ -4,7 +4,7 @@
  * Sentido único de circulación: Este → Oeste (de Balcarce hacia Senador Pérez).
  *
  * Eje X: a lo largo de la avenida (+X = Este, hacia Balcarce).
- * Eje Z: transversal (−Z = Norte: balcón sobre la barranca del Parque Xibi Xibi, Ascensor Urbano
+ * Eje Z: transversal (−Z = Norte: balcón sobre la barranca que baja al río Grande, Ascensor Urbano
  *        y PARADAS — mano única Este → Oeste, puertas del colectivo a la derecha = cordón norte;
  *        +Z = Sur: vereda comercial).
  * El origen X = 0 es el centro de la parada principal.
@@ -41,13 +41,15 @@ export interface CalleTransversal {
   ancho: number;
   /** true = cruza la avenida y baja por la barranca; false = intersección en T (solo al sur). */
   cruza: boolean;
+  /** Hasta qué Z llegan al sur la calzada y las veredas modeladas: ahí cruza la calle siguiente (sigue el mapa real). */
+  hastaZ: number;
 }
 
 /** Calles transversales del tramo, de Oeste a Este. */
 export const CALLES: CalleTransversal[] = [
-  { id: 'senadorPerez', nombre: 'AV. SENADOR PÉREZ', x: -148, ancho: 14, cruza: true },
-  { id: 'lamadrid', nombre: 'GRAL. LAMADRID', x: -18, ancho: 10, cruza: false },
-  { id: 'balcarce', nombre: 'BALCARCE', x: 112, ancho: 10, cruza: true },
+  { id: 'senadorPerez', nombre: 'AV. SENADOR PÉREZ', x: -148, ancho: 14, cruza: true, hastaZ: 102 },
+  { id: 'lamadrid', nombre: 'GRAL. LAMADRID', x: -18, ancho: 10, cruza: false, hastaZ: 73 },
+  { id: 'balcarce', nombre: 'BALCARCE', x: 112, ancho: 10, cruza: true, hastaZ: 42 },
 ];
 
 export const T = TRAZADO;

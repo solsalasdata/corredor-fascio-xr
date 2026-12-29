@@ -390,6 +390,7 @@ export function Interfaz({ onVolver, onEnfocarVisor }: { onVolver?: () => void; 
               ))}
             </>
           )}
+          <p className="fuentes-mapa">Ciudad: © <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noreferrer">OpenStreetMap</a>, Overture, Google, Microsoft, Copernicus. Alturas estimadas.</p>
         </aside>
       )}
 

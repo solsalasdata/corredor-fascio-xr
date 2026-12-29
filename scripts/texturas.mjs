@@ -25,6 +25,8 @@ const SUPERFICIES = {
   ladrillo: { foto: 'red_brick_03', metros: 1, media: [146, 88, 68] },
   piedra: { foto: 'stone_embedded_concrete', metros: 2, media: [146, 134, 118], sat: 0.45 },
   corteza: { foto: 'bark_platanus', metros: 1.5, media: [112, 99, 86], sat: 0.8 },
+  revoque: { foto: 'plastered_wall_04', metros: 3.2, media: [214, 211, 205], sat: 0.3, parejo: 90 },
+  teja: { foto: 'clay_roof_tiles_02', metros: 2, media: [138, 84, 62], sat: 0.8 },
   pasto: { foto: 'leafy_grass', metros: 2, media: [98, 112, 56] },
 };
 

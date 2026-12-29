@@ -35,7 +35,7 @@ try {
     page.setDefaultTimeout(90_000);
     page.on('pageerror', (e) => console.error('[página]', e.message));
     await page.goto(`http://${host}:${port}/?view=3d&vista=ascensor&luz=dia&intro=0`);
-    await page.waitForFunction(() => window.__escenaXR?.environment && window.__escenaXR.getObjectByName('fachadas') && window.__orbita);
+    await page.waitForFunction(() => window.__escenaXR?.environment && window.__escenaXR.getObjectByName('fachadas') && window.__escenaXR.getObjectByName('ciudad') && window.__orbita);
     await page.evaluate(async () => {
       const { useEscena } = await import('/src/store/useEscena.ts');
       const { fotosListas } = await import('/src/three/util/fotos.ts');

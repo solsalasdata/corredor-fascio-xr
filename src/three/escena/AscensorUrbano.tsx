@@ -55,7 +55,7 @@ const tHormigonPeinado = texHormigonPeinado();
 const tPiedraBola = texPiedraBola();
 const tLadrilloVisto = texLadrilloVisto();
 const tPasto = texPasto();
-const tPastoBajo = (() => { const t = texPasto(52).map.clone(); t.repeat.set(900 / 12, 400 / 12); return t; })();
+const tPastoBajo = (() => { const t = texPasto(52).map.clone(); t.repeat.set(512 / 12, 16 / 12); return t; })();
 
 /** Pone el nombre de la clave a cada material (para reconocerlos al renderizar la escena en Blender). */
 function nombrar<T extends Record<string, THREE.Material>>(mats: T, prefijo: string): T {
@@ -74,7 +74,7 @@ function useMaterialesLocales() {
       ladrillo: conFoto(new THREE.MeshStandardMaterial({ ...tLadrilloVisto, roughness: 0.88, bumpScale: 2.5 }), 'ladrillo', { repite: 1 }),
       tronco: materialCorteza({ color: '#c8beb2' }),
       pasto: conFoto(new THREE.MeshStandardMaterial({ ...tPasto, roughness: 1, bumpScale: 2 }), 'pasto', { repite: 6 / 4 }),
-      bajo: conFoto(new THREE.MeshStandardMaterial({ map: tPastoBajo, color: '#d9dccb', roughness: 1 }), 'pasto', { repite: [900 / 8, 400 / 8], tinte: '#d9dccb' }),
+      bajo: conFoto(new THREE.MeshStandardMaterial({ map: tPastoBajo, color: '#d9dccb', roughness: 1 }), 'pasto', { repite: [512 / 8, 16 / 8], tinte: '#d9dccb' }),
       led: new THREE.MeshStandardMaterial({ color: '#fff6e0', emissive: '#fff1d0', emissiveIntensity: 1.2 }),
       cono: new THREE.MeshBasicMaterial({ color: '#fff0d8', transparent: true, opacity: 0.028, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide, fog: false, toneMapped: false, visible: false }),
     }, 'ascensor'),
@@ -137,11 +137,11 @@ function Farola({ x, z, haciaX = 1, m }: { x: number; z: number; haciaX?: 1 | -1
   );
 }
 
-/** Bosque instanciado (arboleda densa de la barranca y del Parque Xibi Xibi). */
+/** Bosque instanciado (arboleda densa de la barranca que baja al río Grande). */
 function Bosque() {
   const m = useMat();
   const ml = useMaterialesLocales();
-  const N = 320;
+  const N = 190;
   const VARIANTES = 4;
   const arboles = useMemo(() => {
     const r = aleatorio(77);
@@ -149,7 +149,7 @@ function Bosque() {
     const calles = CALLES.filter((c) => c.cruza).map(bordes);
     while (out.length < N) {
       const x = -230 + r() * 460;
-      const z = Z_MURO - 1.8 - Math.pow(r(), 1.6) * 130;
+      const z = Z_MURO - 1.8 - Math.pow(r(), 1.1) * 33;
       if (calles.some(([a, b]) => x > a - 3 && x < b + 3)) continue;
       if (x > CX - 5 && x < CX + 5 && z > Z_MURO - 22) continue;
       // árboles de parque: más grandes y frondosos que los de vereda
@@ -190,38 +190,11 @@ function Instancias({ geo, mat, mats }: { geo: THREE.BufferGeometry; mat: THREE.
   return <instancedMesh ref={ref} args={[geo, mat, mats.length]} castShadow receiveShadow frustumCulled={false} />;
 }
 
-/** Viviendas bajas de B° Belgrano al pie de la barranca (silueta de fondo). */
-function BarrioBajo() {
-  const ref = useRef<THREE.InstancedMesh>(null);
-  const N = 140;
-  const mat = useMemo(() => new THREE.MeshStandardMaterial({ color: '#d9d2c4', roughness: 0.9 }), []);
-  useLayoutEffect(() => {
-    const r = aleatorio(31);
-    const o = new THREE.Object3D();
-    const col = new THREE.Color();
-    const tonos = ['#d9d2c4', '#c9b8a0', '#e6dfd2', '#b9a48a', '#cfc6b8'];
-    for (let i = 0; i < N; i++) {
-      const w = 7 + r() * 6, h = 3 + Math.floor(r() * 3) * 2.8, d = 8 + r() * 5;
-      o.position.set(-260 + r() * 520, -DESNIVEL + h / 2, Z_PIE - 40 - r() * 160);
-      o.scale.set(w, h, d); o.updateMatrix();
-      ref.current!.setMatrixAt(i, o.matrix);
-      ref.current!.setColorAt(i, col.set(tonos[i % tonos.length]));
-    }
-    ref.current!.instanceMatrix.needsUpdate = true;
-    if (ref.current!.instanceColor) ref.current!.instanceColor.needsUpdate = true;
-  }, []);
-  return (
-    <instancedMesh ref={ref} args={[undefined, mat, N]} receiveShadow>
-      <boxGeometry />
-    </instancedMesh>
-  );
-}
-
 /** Borde norte: murete de piedra bola y ladrillo con pilares, talud verde y calles que bajan. */
 export function BordeNorte() {
   const m = useMat();
   const ml = useMaterialesLocales();
-  const talud = useMemo(() => geoTalud(900, 120, 1.2, 5), []);
+  const talud = useMemo(() => geoTalud(512, 80, 1.2, 5), []);
   const tramosMuro = tramos('norte').flatMap(([a, b]) => restarHuecos({ x0: a, x1: b, z0: Z_MURO - 0.35, z1: Z_MURO }, [{ x0: PLAZA_ASCENSOR.x0, x1: PLAZA_ASCENSOR.x1, z0: -50, z1: 0 }]));
   const geoPilar = useMemo(() => cajaMundo(0.45, 1.2, 0.45, 1), []); // ladrillos a escala real
   const pilares = useRef<THREE.InstancedMesh>(null);
@@ -239,8 +212,9 @@ export function BordeNorte() {
   return (
     <group name="borde-norte">
       <mesh geometry={talud} material={ml.pasto} receiveShadow />
-      <mesh position={[0, -DESNIVEL - 0.02, Z_PIE - 200]} rotation={[-Math.PI / 2, 0, 0]} material={ml.bajo} receiveShadow>
-        <planeGeometry args={[900, 400]} />
+      {/* Pie de la barranca: hace de costura con el relieve real (ver Ciudad.tsx) */}
+      <mesh position={[0, -DESNIVEL - 0.02, Z_PIE - 8]} rotation={[-Math.PI / 2, 0, 0]} material={ml.bajo} receiveShadow>
+        <planeGeometry args={[512, 16]} />
       </mesh>
       {/* Calles que bajan por la barranca (Senador Pérez y Balcarce) */}
       {CALLES.filter((c) => c.cruza).map((c) => (
@@ -257,7 +231,6 @@ export function BordeNorte() {
         <primitive object={geoPilar} attach="geometry" />
       </instancedMesh>
       <Bosque />
-      <BarrioBajo />
     </group>
   );
 }

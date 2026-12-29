@@ -176,19 +176,17 @@ export function Calle() {
   const F = T.lineaFachada;
   const v = T.veredasTransversales;
   const geoAv = useMemo(() => planoMundo(T.largoTramo, 2 * H, 4), [H]);
-  const geoSuelo = useMemo(() => planoMundo(900, 452, 4), []);
   return (
     <group name="calle-comun">
-      <mesh geometry={geoSuelo} position={[0, -0.03, -F + 226]} material={m.hormigonOscuro} receiveShadow />
       <mesh geometry={geoAv} material={m.asfalto} receiveShadow />
       {CALLES.map((c) => (
         <group key={c.id}>
-          <mesh position={[c.x, -0.002, H + 60]} rotation={[-Math.PI / 2, 0, 0]} material={m.asfalto} receiveShadow>
-            <planeGeometry args={[c.ancho, 120]} />
+          <mesh position={[c.x, -0.002, (H + c.hastaZ) / 2]} rotation={[-Math.PI / 2, 0, 0]} material={m.asfalto} receiveShadow>
+            <planeGeometry args={[c.ancho, c.hastaZ - H]} />
           </mesh>
           {/* Veredas de la calle transversal (lado sur) */}
           {[bordes(c)[0] - v, bordes(c)[1]].map((x0) => (
-            <Bloque key={x0} x={[x0, x0 + v]} y={[0, T.alturaCordon]} z={[F, 120]} m={m.veredaVieja} esc={1.2} sombra={false} />
+            <Bloque key={x0} x={[x0, x0 + v]} y={[0, T.alturaCordon]} z={[F, c.hastaZ]} m={m.veredaVieja} esc={1.2} sombra={false} />
           ))}
           {/* Nomencladores en las esquinas */}
           <Nomenclador x={bordes(c)[0] - 0.4} z={F - 0.4} transversal={c.nombre} />

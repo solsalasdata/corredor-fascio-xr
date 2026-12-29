@@ -582,6 +582,7 @@ export function LandingPage({ onAbrirVisor }: { onAbrirVisor: (stand?: boolean) 
           </nav>
         </div>
         <p className="lp-pie2-marca" aria-hidden="true">Fascio</p>
+        <p className="lp-pie2-legal"><span>Ciudad de alrededor: datos © colaboradores de <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noreferrer">OpenStreetMap</a>, Overture Maps, Google, Microsoft y Copernicus Sentinel; alturas estimadas.</span></p>
         <p className="lp-pie2-legal"><span>San Salvador de Jujuy · Av. Gdor. J. M. Fascio (900–1100)</span><a href="#inicio">Volver arriba ↑</a></p>
       </footer>
     </div>

@@ -65,7 +65,7 @@ export function ControlOrbital() {
       dampingFactor={0.08}
       maxPolarAngle={Math.PI / 2 - 0.04}
       minDistance={1.5}
-      maxDistance={320}
+      maxDistance={600}
       onStart={() => (anim.current = null)}
     />
   );

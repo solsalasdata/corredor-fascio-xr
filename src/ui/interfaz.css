@@ -252,3 +252,6 @@
   .acciones .segmentado { flex-basis: 100%; box-sizing: border-box; }
   .ui .acciones button { min-height: 44px; }
 }
+
+.fuentes-mapa { margin: 10px 0 0; font-size: 11px; line-height: 1.4; opacity: .75; }
+.fuentes-mapa a { color: inherit; }

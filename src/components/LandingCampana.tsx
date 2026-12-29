@@ -267,7 +267,7 @@ export function LandingCampana({ onAbrirVisor }: { onAbrirVisor: (stand?: boolea
             Ver la propuesta en 3D <span className="ed-circulo"><Flecha /></span>
           </button>
         </div>
-        <p className="ed-creditos">Modelo 3D y experiencia XR: {cfg.autor}. Las medidas son aproximadas y no reemplazan un relevamiento topográfico.</p>
+        <p className="ed-creditos">Modelo 3D y experiencia XR: {cfg.autor}. Las medidas son aproximadas y no reemplazan un relevamiento topográfico. Ciudad de alrededor: datos © colaboradores de <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noreferrer">OpenStreetMap</a>, Overture Maps, Google, Microsoft y Copernicus Sentinel; alturas estimadas.</p>
       </footer>
     </div>
   );

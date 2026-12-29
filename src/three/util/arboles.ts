@@ -18,7 +18,7 @@ export type TipoArbol = 'verde' | 'oscuro' | 'lapacho' | 'seco';
 const PALETAS: Record<TipoArbol, { hojas: [number, number, number][]; flores?: [number, number, number][]; densidad: number }> = {
   // Verde de fresno/ligustro: hojas medianas, verde oliva con brillos amarillentos.
   verde: { hojas: [[52, 88, 30], [68, 104, 36], [40, 72, 26], [92, 122, 46], [58, 96, 32], [110, 132, 56]], densidad: 1.1 },
-  // Arboleda de la barranca (Parque Xibi Xibi): verde más oscuro y frío.
+  // Arboleda de la barranca: verde más oscuro y frío.
   oscuro: { hojas: [[40, 72, 32], [54, 88, 38], [32, 60, 28], [70, 100, 46]], densidad: 1 },
   // Lapacho rosado en flor (casi sin hojas, ramilletes de flores).
   lapacho: { hojas: [[86, 104, 52]], flores: [[214, 104, 158], [226, 132, 176], [190, 84, 140], [236, 160, 196]], densidad: 0.9 },
@@ -139,10 +139,14 @@ export function texturaCorteza() {
 /** Material de follaje con recorte alfa (proyecta sombras con la silueta de las hojas). */
 export function materialFollaje(tipo: TipoArbol, extra: THREE.MeshStandardMaterialParameters = {}) {
   const m = new THREE.MeshStandardMaterial({
-    map: texRamillete(tipo), alphaTest: 0.45, alphaToCoverage: true, side: THREE.DoubleSide, roughness: 0.8, metalness: 0,
+    map: texRamillete(tipo), alphaTest: 0.45, alphaToCoverage: true, side: THREE.DoubleSide, roughness: 1, metalness: 0, envMapIntensity: 0.8,
     vertexColors: true, // sombra interna de la copa (oclusión pintada por vértice)
     ...extra,
   });
+  // Las normales de las hojas son las de la copa: del revés no hay que invertirlas (dejaba manchas grises).
+  m.onBeforeCompile = (s) => {
+    s.fragmentShader = s.fragmentShader.replace('#include <normal_fragment_begin>', THREE.ShaderChunk.normal_fragment_begin.replace('gl_FrontFacing ? 1.0 : - 1.0', '1.0'));
+  };
   // El lapacho conserva sus flores dibujadas: no hay foto libre de lapacho en flor.
   if (tipo === 'lapacho') return m;
   return conFotoCalada(m, tipo === 'seco' ? 'ramillete-seco' : 'ramillete-verde', tipo === 'oscuro' ? '#8fae84' : tipo === 'seco' ? '#ffffff' : '#a9c690');
