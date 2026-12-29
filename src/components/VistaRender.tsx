@@ -31,6 +31,23 @@ function orientar(q: THREE.Quaternion, alpha: number, beta: number, gamma: numbe
   q.multiply(q0.setFromAxisAngle(zee, -orient));
 }
 
+/** El panorama siempre se ve ampliado (tiene menos píxeles por grado que la pantalla): los mipmaps solo costaban memoria y tiempo. */
+function nitida(t: THREE.Texture) {
+  t.colorSpace = THREE.SRGBColorSpace;
+  t.generateMipmaps = false;
+  t.minFilter = THREE.LinearFilter;
+}
+
+/** Decodifica la foto fuera del hilo principal: las dos de 6144 px trababan la página varios segundos. */
+async function texturaEnSegundoPlano(url: string) {
+  const r = await fetch(url);
+  if (!r.ok) throw new Error(`${url}: ${r.status}`);
+  const t = new THREE.Texture(await createImageBitmap(await r.blob(), { imageOrientation: 'flipY', premultiplyAlpha: 'none' }));
+  t.flipY = false; // ya viene dada vuelta
+  t.needsUpdate = true;
+  return t;
+}
+
 function Panorama({ src, ojos }: { src: string; ojos: readonly string[] }) {
   const lienzo = useRef<HTMLDivElement>(null);
   const [cargando, setCargando] = useState(true);
@@ -55,8 +72,7 @@ function Panorama({ src, ojos }: { src: string; ojos: readonly string[] }) {
     const esfera = new THREE.Mesh(geo, mat);
     escena.add(esfera);
     new THREE.TextureLoader().load(src, (t) => {
-      t.colorSpace = THREE.SRGBColorSpace;
-      t.anisotropy = renderer.capabilities.getMaxAnisotropy();
+      nitida(t);
       mat.map = t;
       mat.color.set('#fff');
       mat.needsUpdate = true;
@@ -68,12 +84,11 @@ function Panorama({ src, ojos }: { src: string; ojos: readonly string[] }) {
     let desmontado = false;
     const cargarEstereo = async () => {
       if (estereo.length || renderer.capabilities.maxTextureSize < 6144) return;
-      const texturas = await Promise.all(ojos.map((o) => new THREE.TextureLoader().loadAsync(o))).catch(() => null);
+      const texturas = await Promise.all(ojos.map(texturaEnSegundoPlano)).catch(() => null);
       if (!texturas) return; // sin la versión estéreo queda el panorama común
       if (desmontado) { texturas.forEach((t) => t.dispose()); return; }
       texturas.forEach((t, i) => {
-        t.colorSpace = THREE.SRGBColorSpace;
-        t.anisotropy = 4;
+        nitida(t);
         const m = new THREE.Mesh(geo, new THREE.MeshBasicMaterial({ map: t }));
         m.layers.set(i + 1);
         renderer.initTexture(t);
