@@ -38,7 +38,7 @@ function Plano({ grande = false }: { grande?: boolean }) {
     <svg className="minimapa" role="img" viewBox={`${-L} ${Z0} ${2 * L} ${Z1 - Z0}`} preserveAspectRatio="xMidYMid meet" aria-label="Planta del tramo de Av. Fascio, con el ascensor y las paradas">
       <rect x={-L} y={Z0} width={2 * L} height={Z1 - Z0} fill="#0a1f3a" />
       <rect x={-L} y={Z0} width={2 * L} height={-F - Z0} fill="#17324a" />
-      <text x={-L + 4} y={Z0 + 7} className="mm-zona">Barranca · Parque Xibi Xibi</text>
+      <text x={-L + 4} y={Z0 + 7} className="mm-zona">Barranca · B° Belgrano</text>
       <rect x={-L} y={F} width={2 * L} height={Z1 - F} fill="#12294a" />
       <rect x={-L} y={-H} width={2 * L} height={2 * H} fill="#081a33" />
       <rect x={-L} y={-F} width={2 * L} height={F - H} fill="#27456b" />

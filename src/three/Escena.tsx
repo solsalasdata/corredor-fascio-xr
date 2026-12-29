@@ -7,6 +7,7 @@ import { muestraActual, muestraPropuesta, useEscena } from '../store/useEscena';
 import { Entorno } from './escena/Entorno';
 import { Calle } from './escena/Calle';
 import { Fachadas } from './escena/Fachadas';
+import { Ciudad } from './escena/Ciudad';
 import { Trafico } from './escena/Trafico';
 import { Tendido } from './escena/Tendido';
 import { AscensorUrbano } from './escena/AscensorUrbano';
@@ -53,7 +54,7 @@ const conPrueba = import.meta.env.DEV && new URLSearchParams(location.search).ge
 export function Escena() {
   const [camaraInicial] = useState(() => {
     const { modoNav, waypoint } = useEscena.getState();
-    const lentes = { fov: FOV_BASE, near: 0.1, far: 1200 };
+    const lentes = { fov: FOV_BASE, near: 0.12, far: 28000 };
     if (modoNav !== 'orbital' || waypoint) {
       return { ...lentes, position: [-18, 9.5, -7.5] as const };
     }
@@ -97,6 +98,7 @@ export function Escena() {
         <Suspense fallback={null}>
           <Entorno />
           {pideReal && <Escaneo />}
+          {!ar && !mesa && <Ciudad />}
           <group userData={{ fusion: 'comun' }}>
           {!ar && !real && <Calle />}
           {!ar && !real && <Fachadas />}

@@ -10,7 +10,7 @@ Lo mantiene Lic. Sol Brenda Salas, autora del proyecto. Última actualización: 
 - **Qué es**: una experiencia web en 3D, realidad virtual y realidad aumentada del tramo real de **Av. Gdor. José María Fascio entre Av. Senador Pérez y Balcarce**, en San Salvador de Jujuy.
   - La calle es de sentido único Este → Oeste.
   - El eje del tramo es el **Ascensor Urbano 2** (calle Gral. Lamadrid).
-  - Las paradas están en la **vereda norte**, el balcón sobre la barranca del Parque Xibi Xibi.
+  - Las paradas están en la **vereda norte**, el balcón sobre la barranca que baja al río Grande (B° Belgrano; el Xibi Xibi corre unos 900 m al sur).
 - **Para qué**: es la propuesta de un **Nodo de Transporte Educativo** que se usa en la campaña de **Adriano Morone**. Se muestra al equipo de campaña, a la **arquitecta** que diseñó la parada y a los vecinos.
   - Se ve en la computadora, en el celular (incluida una maqueta AR sobre la mesa) y en anteojos **Meta Quest 3/3S** (realidad mixta y VR).
 - **Autoría**: la app se presenta como «Propuesta de Sol Brenda Salas» (`propuestaConfig.nombreProponente`).
@@ -33,9 +33,14 @@ Lo mantiene Lic. Sol Brenda Salas, autora del proyecto. Última actualización: 
     - `modulos/`: refugio, pantalla de arribos, dársena, canteros, accesibilidad y arbolado.
   - Medidas reales del tramo: `src/config/trazado.ts`. Contenido y módulos: `src/config/propuestaConfig.ts`.
   - Los materiales están en `src/three/util/materiales.ts`. Cada material lleva el nombre de su clave, lo que sirve para reconocerlos en Blender. Las texturas nacen pintadas en canvas (`util/texturas.ts`) y pasan a **fotografías** cuando terminan de bajar (`util/fotos.ts`): si una foto no carga, queda el dibujo.
-  - Las fotos (Poly Haven, CC0) están en `public/tex/`, en 1024 px y en 512 px para celular. Las genera `scripts/texturas.mjs`, que también corrige el tono. Hay asfalto, hormigón, vereda nueva y vieja, madera, ladrillo, piedra bola, corteza, pasto y ramilletes de hojas.
-  - Siguen dibujados: lapachos en flor, revoque y frentes de las casas, paneles solares, podotáctil y pintura vial.
+  - Las fotos (Poly Haven, CC0) están en `public/tex/`, en 1024 px y en 512 px para celular. Las genera `scripts/texturas.mjs`, que también corrige el tono. Hay asfalto, hormigón, vereda nueva y vieja, madera, ladrillo, piedra bola, corteza, revoque, teja, pasto y ramilletes de hojas.
+  - Siguen dibujados: lapachos en flor, paneles solares, podotáctil y pintura vial.
   - Los árboles son procedurales (`util/arboles.ts`): ramilletes de hojas con transparencia y color por vértice para la sombra interna de la copa.
+- **Frentes** (`escena/Fachadas.tsx`): cada lote relevado se construye con volumen (vanos hundidos, marcos, persianas, rejas, cornisas, techos). `Obra` junta todo en una malla por material. Los anchos, pisos y colores salen de `CUADRA_900` y `CUADRA_1000`; la posición exacta de cada ventana es estimada.
+- **Ciudad de alrededor** (`escena/Ciudad.tsx`, datos en `public/ciudad/`): plantas de edificios, calles, río y relieve reales; casi todas las alturas, los frentes de fondo y los árboles son estimados.
+  - Regenerar: `python3 scripts/ciudad/descargar.py /tmp/ciudad && python3 scripts/ciudad/generar.py /tmp/ciudad`, y `node scripts/ciudad/copas.mjs` para los árboles lejanos.
+  - Celulares y lentes cargan hasta 950 m a la redonda; las computadoras, 2.300 m. No se dibuja en realidad mixta, en modo mesa ni en las maquetas AR.
+  - Las calles transversales modeladas a mano terminan en `hastaZ` (`trazado.ts`), donde cruza la calle siguiente del mapa.
 - **AR en celular**: `public/ar/` usa model-viewer con dos GLB con Draco, `maqueta-propuesta.glb` y `maqueta-actual.glb`. Los genera `npm run exportar-ar` (`src/ar/ExportarAR.tsx`, `scripts/exportar-ar.mjs`), que recomprime las texturas con sharp. Tope de 1800 KiB por GLB.
 - **Quest**: realidad mixta con passthrough (`immersive-ar`) y VR.
   - El modo AR arranca alineado al refugio existente (x=1, z=−10,35) y ofrece los botones «Alinear aquí» y giro de 5°.

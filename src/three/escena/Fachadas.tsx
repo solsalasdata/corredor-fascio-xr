@@ -3,12 +3,14 @@ import { useEffect, useMemo, useRef } from 'react';
 import { T, MEDIO_LARGO, tramos as tramosVereda } from '../../config/trazado';
 import { useEscena } from '../../store/useEscena';
 import { aleatorio } from '../util/geometria';
-import { lienzo, texRevoque, textura } from '../util/texturas';
+import { lienzo, textura } from '../util/texturas';
+import { conFoto } from '../util/fotos';
 import { useMat } from '../util/materiales';
-import { Arbol, Caja } from './Elementos';
+import { Arbol, Caja, Cartel } from './Elementos';
 
 const COLORES = ['#d8cfc0', '#c9b9a3', '#b9b3aa', '#e2ddd3', '#a89482', '#cfc6b8', '#9fa4a6', '#c7a98b', '#e6e1d6'];
 const TOLDOS = ['#3e4a52', '#6b2e2e', '#2f4a3a', '#4a4036', '#5b5f63'];
+const LETREROS = ['#7c2320', '#1f4a3a', '#1d3b6e', '#2b2b2d', '#8a5a1e', '#35506b'];
 const RUBROS = ['FARMACIA', 'PANADERÍA', 'KIOSCO', 'ÓPTICA', 'LIBRERÍA', 'FERRETERÍA', 'ROTISERÍA', 'BAZAR', 'CAFÉ', 'ZAPATERÍA', 'VERDULERÍA', 'HELADERÍA', 'CONSULTORIO', 'INDUMENTARIA', 'ELECTRO', 'MUEBLERÍA'];
 
 type Detalle = 'marquesina' | 'rejas' | 'columnas' | 'historica' | 'arcos' | 'institucional' | 'balcones' | 'gastro';
@@ -24,130 +26,191 @@ interface Edificio {
   detalle?: Detalle;
 }
 
-const PX = 28; // píxeles por metro en las texturas de fachada
-
-function texturasFachada(e: Edificio) {
-  const w = Math.round(e.ancho * PX), h = Math.round(e.alto * PX);
-  const r = aleatorio(e.semilla);
-  const pb = 4.2 * PX; // planta baja
-  const ventanas: [number, number, number, number][] = [];
-  const nVent = Math.max(1, Math.round(e.ancho / 3.2));
-  const paso = w / nVent;
-  for (let piso = 0; piso < e.pisos; piso++) {
-    const y0 = h - pb - (piso + 1) * 3.1 * PX;
-    for (let i = 0; i < nVent; i++) ventanas.push([i * paso + paso * 0.22, y0 + 0.9 * PX, paso * 0.56, 1.6 * PX]);
+/**
+ * Arma los frentes con volumen real: vanos hundidos en el muro, marcos, antepechos, cortinas, puertas, cornisas,
+ * parapetos y techos. Todo lo que comparte material termina en una sola malla (pocas llamadas de dibujo).
+ */
+type Clave = string;
+type V3 = [number, number, number];
+class Obra {
+  private b = new Map<Clave, { p: number[]; n: number[]; u: number[] }>();
+  /** Cuadrilátero a-b-c-d con normal `n`; las UV van en metros sobre el plano. */
+  cara(k: Clave, a: V3, b: V3, c: V3, d: V3, n: V3) {
+    let g = this.b.get(k);
+    if (!g) this.b.set(k, (g = { p: [], n: [], u: [] }));
+    const e1 = [b[0] - a[0], b[1] - a[1], b[2] - a[2]], e2 = [c[0] - a[0], c[1] - a[1], c[2] - a[2]];
+    const cruz = (e1[1] * e2[2] - e1[2] * e2[1]) * n[0] + (e1[2] * e2[0] - e1[0] * e2[2]) * n[1] + (e1[0] * e2[1] - e1[1] * e2[0]) * n[2];
+    const uv = (q: V3) => (Math.abs(n[1]) > 0.7 ? [q[0], q[2]] : Math.abs(n[0]) > 0.7 ? [q[2], q[1]] : [q[0], q[1]]);
+    for (const q of cruz > 0 ? [a, b, c, a, c, d] : [a, c, b, a, d, c]) { g.p.push(...q); g.n.push(...n); g.u.push(...uv(q)); }
   }
-  const color = lienzo(w, h, (ctx) => {
-    ctx.fillStyle = e.color;
-    ctx.fillRect(0, 0, w, h);
-    for (let i = 0; i < w * h * 0.04; i++) {
-      ctx.fillStyle = `rgba(${r() < 0.5 ? 0 : 255},${r() < 0.5 ? 0 : 255},${r() < 0.5 ? 0 : 255},${r() * 0.05})`;
-      ctx.fillRect(r() * w, r() * h, 2, 2);
+  caja(k: Clave, x0: number, x1: number, y0: number, y1: number, z0: number, z1: number, sinFondo = true) {
+    this.cara(k, [x0, y0, z0], [x1, y0, z0], [x1, y1, z0], [x0, y1, z0], [0, 0, -1]);
+    this.cara(k, [x0, y0, z0], [x0, y1, z0], [x0, y1, z1], [x0, y0, z1], [-1, 0, 0]);
+    this.cara(k, [x1, y0, z0], [x1, y1, z0], [x1, y1, z1], [x1, y0, z1], [1, 0, 0]);
+    this.cara(k, [x0, y1, z0], [x1, y1, z0], [x1, y1, z1], [x0, y1, z1], [0, 1, 0]);
+    this.cara(k, [x0, y0, z0], [x1, y0, z0], [x1, y0, z1], [x0, y0, z1], [0, -1, 0]);
+    if (!sinFondo) this.cara(k, [x0, y0, z1], [x1, y0, z1], [x1, y1, z1], [x0, y1, z1], [0, 0, 1]);
+  }
+  mallas() {
+    return [...this.b].map(([clave, g]) => {
+      const geo = new THREE.BufferGeometry();
+      geo.setAttribute('position', new THREE.Float32BufferAttribute(g.p, 3));
+      geo.setAttribute('normal', new THREE.Float32BufferAttribute(g.n, 3));
+      geo.setAttribute('uv', new THREE.Float32BufferAttribute(g.u, 2));
+      return { clave, geo };
+    });
+  }
+}
+interface Vano { x0: number; x1: number; y0: number; y1: number; tipo: 'ventana' | 'puerta' | 'vidriera' | 'balcon' | 'arco' }
+
+const PB = 4.2, PISO = 3.1, PARAPETO = 0.6;
+
+/** Muro del frente con sus huecos: se reparte en paños entre los bordes de los vanos. */
+function muro(o: Obra, k: Clave, x0: number, x1: number, y0: number, y1: number, z: number, vanos: Vano[]) {
+  const ys = [...new Set([y0, y1, ...vanos.flatMap((v) => [v.y0, v.y1])])].filter((y) => y >= y0 && y <= y1).sort((a, b) => a - b);
+  for (let j = 0; j + 1 < ys.length; j++) {
+    const ya = ys[j], yb = ys[j + 1], medio = (ya + yb) / 2;
+    let x = x0;
+    for (const v of vanos.filter((q) => q.y0 < medio && q.y1 > medio).sort((a, b) => a.x0 - b.x0)) {
+      if (v.x0 > x) o.cara(k, [x, ya, z], [v.x0, ya, z], [v.x0, yb, z], [x, yb, z], [0, 0, -1]);
+      x = v.x1;
     }
-    // manchas de humedad / suciedad abajo
-    const grad = ctx.createLinearGradient(0, h - pb - 40, 0, h);
-    grad.addColorStop(0, 'rgba(60,50,40,0)');
-    grad.addColorStop(1, 'rgba(60,50,40,0.18)');
-    ctx.fillStyle = grad;
-    ctx.fillRect(0, h - pb - 40, w, pb + 40);
-    // cornisa y molduras por piso
-    ctx.fillStyle = 'rgba(0,0,0,0.12)';
-    ctx.fillRect(0, 0, w, 0.35 * PX);
-    for (let piso = 0; piso < e.pisos; piso++) ctx.fillRect(0, h - pb - (piso + 1) * 3.1 * PX + 2.95 * PX, w, 4);
-    // ventanas (con reja fina en plantas residenciales)
-    const conRejas = !!e.vivienda && e.detalle !== 'balcones';
-    for (const [x, y, vw, vh] of ventanas) {
-      ctx.fillStyle = '#e9e5dc';
-      ctx.fillRect(x - 4, y - 4, vw + 8, vh + 10);
-      const g = ctx.createLinearGradient(x, y, x + vw, y + vh);
-      g.addColorStop(0, '#59697a');
-      g.addColorStop(1, '#2a333d');
-      ctx.fillStyle = g;
-      ctx.fillRect(x, y, vw, vh);
-      if (conRejas) {
-        ctx.strokeStyle = 'rgba(35,38,42,0.9)';
-        ctx.lineWidth = 3;
-        for (let k = 0; k <= 4; k++) {
-          const bx = x + (vw * k) / 4;
-          ctx.beginPath(); ctx.moveTo(bx, y); ctx.lineTo(bx, y + vh); ctx.stroke();
-        }
-        ctx.strokeRect(x, y, vw, vh);
-      } else {
-        ctx.fillStyle = '#d6d2c8';
-        ctx.fillRect(x + vw / 2 - 1.5, y, 3, vh);
+    if (x1 > x) o.cara(k, [x, ya, z], [x1, ya, z], [x1, yb, z], [x, yb, z], [0, 0, -1]);
+  }
+}
+
+function construir(o: Obra, e: Edificio) {
+  const F = T.lineaFachada, fondo = F + T.profundidadManzana, r = aleatorio(e.semilla * 13 + 1);
+  const x0 = e.x - e.ancho / 2 + 0.01, x1 = e.x + e.ancho / 2 - 0.01, w = x1 - x0, k = `muro:${e.color}`;
+  const techo = e.alto - PARAPETO;
+  const vanos: Vano[] = [];
+  const nPB = Math.max(2, Math.round(w / 3.4)), iPuerta = Math.floor(nPB / 2);
+  if (e.vivienda) {
+    for (let i = 0; i < nPB; i++) {
+      const cx = x0 + (w * (i + 0.5)) / nPB, puerta = i === iPuerta, a = puerta ? 0.62 : Math.min(0.85, (w / nPB) * 0.3);
+      vanos.push({ x0: cx - a, x1: cx + a, y0: puerta ? T.alturaCordon : 1.05, y1: puerta ? 2.75 : 2.85, tipo: puerta ? 'puerta' : e.detalle === 'arcos' ? 'arco' : 'ventana' });
+    }
+  } else {
+    const n = Math.max(1, Math.round(w / 4.6));
+    for (let i = 0; i < n; i++) {
+      const a = x0 + (w * i) / n + 0.3, b = x0 + (w * (i + 1)) / n - 0.3;
+      vanos.push({ x0: a, x1: b, y0: T.alturaCordon + 0.02, y1: 3.0, tipo: 'vidriera' });
+    }
+  }
+  const nV = Math.max(1, Math.round(w / 3.2));
+  for (let p = 0; p < e.pisos; p++) for (let i = 0; i < nV; i++) {
+    const cx = x0 + (w * (i + 0.5)) / nV, y = PB + p * PISO, balcon = e.detalle === 'balcones', a = Math.min(0.8, (w / nV) * 0.3);
+    vanos.push({ x0: cx - a, x1: cx + a, y0: y + (balcon ? 0.85 : 0.95), y1: y + 2.55, tipo: balcon ? 'balcon' : 'ventana' });
+  }
+  muro(o, k, x0, x1, 0, e.alto, F, vanos);
+  // medianeras, contrafrente, techo hundido detrás del parapeto
+  o.cara(k, [x0, 0, F], [x0, e.alto, F], [x0, e.alto, fondo], [x0, 0, fondo], [-1, 0, 0]);
+  o.cara(k, [x1, 0, F], [x1, e.alto, F], [x1, e.alto, fondo], [x1, 0, fondo], [1, 0, 0]);
+  o.cara(k, [x0, 0, fondo], [x1, 0, fondo], [x1, e.alto, fondo], [x0, e.alto, fondo], [0, 0, 1]);
+  const g = 0.16;
+  o.cara('losa', [x0 + g, techo, F + g], [x1 - g, techo, F + g], [x1 - g, techo, fondo - g], [x0 + g, techo, fondo - g], [0, 1, 0]);
+  for (const [a, b, c, d] of [[x0, x1, F, F + g], [x0, x1, fondo - g, fondo], [x0, x0 + g, F, fondo], [x1 - g, x1, F, fondo]]) o.cara('moldura', [a, e.alto, c], [b, e.alto, c], [b, e.alto, d], [a, e.alto, d], [0, 1, 0]);
+  o.cara(k, [x0, techo, F + g], [x1, techo, F + g], [x1, e.alto, F + g], [x0, e.alto, F + g], [0, 0, 1]);
+  o.cara(k, [x0, techo, fondo - g], [x1, techo, fondo - g], [x1, e.alto, fondo - g], [x0, e.alto, fondo - g], [0, 0, -1]);
+  o.cara(k, [x0 + g, techo, F], [x0 + g, techo, fondo], [x0 + g, e.alto, fondo], [x0 + g, e.alto, F], [1, 0, 0]);
+  o.cara(k, [x1 - g, techo, F], [x1 - g, techo, fondo], [x1 - g, e.alto, fondo], [x1 - g, e.alto, F], [-1, 0, 0]);
+  // zócalo, cornisa y fajas entre pisos
+  if (e.vivienda) for (const [a, b] of [[x0, vanos[iPuerta].x0 - 0.12], [vanos[iPuerta].x1 + 0.12, x1]]) o.caja('zocalo', a, b, 0, 0.75, F - 0.035, F);
+  o.caja('moldura', x0, x1, e.alto - 0.24, e.alto + 0.02, F - 0.16, F);
+  o.caja('moldura', x0, x1, e.alto - 0.38, e.alto - 0.24, F - 0.08, F);
+  for (let p = 0; p < e.pisos; p++) o.caja('moldura', x0, x1, PB + p * PISO - 0.02, PB + p * PISO + 0.14, F - 0.09, F);
+  // bajada de agua
+  o.caja('metal', x1 - 0.3, x1 - 0.21, 0.2, e.alto - 0.4, F - 0.1, F);
+
+  for (const v of vanos) {
+    const h = v.tipo === 'vidriera' ? 0.35 : 0.2, zi = F + h, m = 0.055, marco = v.tipo === 'vidriera' ? 'metal' : 'marco';
+    const { x0: a, x1: b, y0: c, y1: d } = v;
+    o.cara(k, [a, c, F], [a, d, F], [a, d, zi], [a, c, zi], [1, 0, 0]);
+    o.cara(k, [b, c, F], [b, d, F], [b, d, zi], [b, c, zi], [-1, 0, 0]);
+    o.cara(k, [a, d, F], [b, d, F], [b, d, zi], [a, d, zi], [0, -1, 0]);
+    o.cara('moldura', [a, c, F], [b, c, F], [b, c, zi], [a, c, zi], [0, 1, 0]);
+    if (v.tipo === 'puerta') {
+      o.cara('madera', [a, c, zi], [b, c, zi], [b, d, zi], [a, d, zi], [0, 0, -1]);
+      for (const [p, q] of [[c + 0.2, c + 1.0], [c + 1.15, d - 0.45]]) for (const s of [0, 1]) {
+        const xa = a + 0.1 + s * (b - a) / 2, xb = a + (b - a) / 2 - 0.1 + s * (b - a) / 2;
+        o.caja('madera', xa, xb, p, q, zi - 0.035, zi);
       }
-      if (r() < 0.4) { ctx.fillStyle = 'rgba(200,190,170,0.85)'; ctx.fillRect(x, y, vw, vh * (0.3 + r() * 0.5)); }
+      o.caja('metal', (a + b) / 2 + 0.06, (a + b) / 2 + 0.1, c + 1.0, c + 1.2, zi - 0.07, zi);
+      o.caja('moldura', a - 0.12, a, c, d + 0.12, F - 0.05, F); o.caja('moldura', b, b + 0.12, c, d + 0.12, F - 0.05, F); o.caja('moldura', a, b, d, d + 0.12, F - 0.05, F);
+      continue;
     }
-    const y0 = h - pb;
-    if (e.vivienda) {
-      // planta baja residencial: zócalo, puerta de madera/hierro y ventanas con reja (o arcos de casona)
-      ctx.fillStyle = 'rgba(0,0,0,0.14)';
-      ctx.fillRect(0, h - 0.7 * PX, w, 0.7 * PX);
-      const n = Math.max(2, Math.round(e.ancho / 3.4));
-      const paso = w / n;
-      const iPuerta = Math.floor(n / 2);
-      for (let i = 0; i < n; i++) {
-        const cx = i * paso + paso / 2;
-        const puerta = i === iPuerta;
-        const vw = puerta ? 1.3 * PX : Math.min(1.7 * PX, paso * 0.6), vh = puerta ? 2.7 * PX : 1.9 * PX;
-        const vy = puerta ? h - vh : h - 1.0 * PX - vh;
-        ctx.fillStyle = '#ece8df';
-        if (e.detalle === 'arcos') { ctx.beginPath(); ctx.arc(cx, vy, vw / 2 + 5, Math.PI, 0); ctx.fill(); }
-        ctx.fillRect(cx - vw / 2 - 5, vy - (e.detalle === 'arcos' ? 0 : 5), vw + 10, vh + 5);
-        ctx.fillStyle = puerta ? '#3d2c22' : '#2f3a45';
-        if (e.detalle === 'arcos') { ctx.beginPath(); ctx.arc(cx, vy, vw / 2, Math.PI, 0); ctx.fill(); }
-        ctx.fillRect(cx - vw / 2, vy, vw, vh);
-        if (!puerta) {
-          ctx.strokeStyle = e.detalle === 'columnas' ? '#2a4f8f' : 'rgba(30,33,37,0.95)';
-          ctx.lineWidth = 3;
-          for (let k = 0; k <= 5; k++) { const bx = cx - vw / 2 + (vw * k) / 5; ctx.beginPath(); ctx.moveTo(bx, vy); ctx.lineTo(bx, vy + vh); ctx.stroke(); }
-          ctx.strokeRect(cx - vw / 2, vy, vw, vh);
-        }
-      }
-      if (e.numero) {
-        const cx = iPuerta * paso + paso / 2 + 1.25 * PX;
-        ctx.fillStyle = '#20324a';
-        ctx.fillRect(cx - 0.42 * PX, h - 2.3 * PX, 0.84 * PX, 0.4 * PX);
-        ctx.fillStyle = '#fff';
-        ctx.font = `bold ${Math.round(0.3 * PX)}px Inter, Arial, sans-serif`;
-        ctx.textAlign = 'center';
-        ctx.textBaseline = 'middle';
-        ctx.fillText(String(e.numero), cx, h - 2.1 * PX);
-      }
-    } else {
-      // planta baja comercial: vidriera + cartel
-      const gastro = e.detalle === 'gastro';
-      ctx.fillStyle = gastro ? '#4a3527' : '#3a3f44';
-      ctx.fillRect(0.3 * PX, y0, w - 0.6 * PX, pb);
-      const vg = ctx.createLinearGradient(0, y0 + 1.2 * PX, 0, h);
-      vg.addColorStop(0, gastro ? '#3b4650' : '#6f8494');
-      vg.addColorStop(1, gastro ? '#14181c' : '#1f262c');
-      ctx.fillStyle = vg;
-      ctx.fillRect(0.6 * PX, y0 + 1.25 * PX, w - 1.2 * PX, pb - 1.3 * PX);
-      ctx.fillStyle = gastro ? '#5b4130' : '#2b2f33';
-      for (let x = 0.6 * PX; x < w - 0.6 * PX; x += (gastro ? 1.5 : 2.4) * PX) ctx.fillRect(x, y0 + 1.25 * PX, gastro ? 7 : 4, pb);
-      ctx.fillStyle = gastro ? '#a2543a' : e.detalle === 'marquesina' ? '#a3261f' : '#f2efe8';
-      ctx.fillRect(0.6 * PX, y0 + 0.15 * PX, w - 1.2 * PX, 0.95 * PX);
-      ctx.fillStyle = gastro || e.detalle === 'marquesina' ? '#f6f1e8' : '#23272b';
-      ctx.font = `bold ${Math.round(0.58 * PX)}px Inter, Arial, sans-serif`;
-      ctx.textAlign = 'center';
-      ctx.textBaseline = 'middle';
-      ctx.fillText(e.numero ? `${e.rubro} · ${e.numero}` : e.rubro, w / 2, y0 + 0.65 * PX, w - 1.6 * PX);
+    const cerrado = v.tipo === 'vidriera' && !e.numero && r() < 0.28; // los comercios relevados van abiertos
+    if (cerrado) { o.cara('cortina', [a, c, zi - 0.12], [b, c, zi - 0.12], [b, d, zi - 0.12], [a, d, zi - 0.12], [0, 0, -1]); continue; }
+    o.cara(r() < 0.45 || v.tipo === 'vidriera' ? 'vidrioLuz' : 'vidrio', [a, c, zi], [b, c, zi], [b, d, zi], [a, d, zi], [0, 0, -1]);
+    const hojas = v.tipo === 'vidriera' ? Math.max(2, Math.round((b - a) / 1.3)) : 2;
+    for (let i = 0; i <= hojas; i++) { const x = a + ((b - a) * i) / hojas; o.caja(marco, Math.max(a, x - m / 2), Math.min(b, x + m / 2), c, d, zi - 0.05, zi); }
+    for (const y of [c, d - m, ...(v.tipo === 'vidriera' ? [d - 0.6] : [])]) o.caja(marco, a, b, y, y + m, zi - 0.05, zi);
+    if (v.tipo === 'vidriera') { o.caja('zocalo', a, b, c, c + 0.3, zi - 0.08, zi); continue; }
+    if (v.tipo !== 'balcon') o.caja('moldura', a - 0.08, b + 0.08, c - 0.09, c, F - 0.09, F); // antepecho
+    // persiana de enrollar a distinta altura
+    const baja = r();
+    if (baja < 0.55) o.cara('cortina', [a, d - (d - c) * (0.12 + baja * 1.3), zi - 0.07], [b, d - (d - c) * (0.12 + baja * 1.3), zi - 0.07], [b, d, zi - 0.07], [a, d, zi - 0.07], [0, 0, -1]);
+    if (e.vivienda && c < 2) { // reja en planta baja
+      const n = Math.round((b - a) / 0.13);
+      for (let i = 0; i <= n; i++) { const x = a + ((b - a) * i) / n; o.caja('reja', x - 0.009, x + 0.009, c, d, F - 0.045, F - 0.025); }
+      for (const y of [c + 0.1, (c + d) / 2, d - 0.1]) o.caja('reja', a - 0.03, b + 0.03, y, y + 0.03, F - 0.05, F - 0.02);
+    } else if (c > PB && r() < 0.25) { // aire acondicionado bajo la ventana
+      const x = b + 0.45;
+      if (x + 0.45 < x1) { o.caja('chapaBlanca', x - 0.4, x + 0.4, c - 0.1, c + 0.48, F - 0.34, F - 0.04, false); o.caja('metal', x - 0.2, x + 0.2, c, c + 0.38, F - 0.35, F - 0.34); }
     }
-  });
-  const emisivo = lienzo(w, h, (ctx) => {
-    ctx.fillStyle = '#000';
-    ctx.fillRect(0, 0, w, h);
-    ctx.fillStyle = '#ffcf8a';
-    for (const [x, y, vw, vh] of ventanas) if (r() < 0.55) ctx.fillRect(x, y, vw, vh);
-    if (!e.vivienda) {
-      ctx.fillStyle = '#ffe2b0';
-      ctx.fillRect(0.6 * PX, h - pb + 1.25 * PX, w - 1.2 * PX, pb - 1.3 * PX);
-      ctx.fillStyle = '#ffffff';
-      ctx.fillRect(0.6 * PX, h - pb + 0.15 * PX, w - 1.2 * PX, 0.95 * PX);
-    }
-  });
-  return { map: textura(color), bumpMap: textura(color, false), emissiveMap: textura(emisivo) };
+  }
+  // azotea: tanque sobre dados, cuarto y antena
+  const tx = x0 + w * (0.25 + r() * 0.5), tz = F + 6 + r() * 5;
+  o.caja(k, tx - 0.8, tx + 0.8, techo, techo + 0.9, tz - 0.8, tz + 0.8, false);
+  o.caja('chapaBlanca', tx - 0.55, tx + 0.55, techo + 0.9, techo + 2.0, tz - 0.55, tz + 0.55, false);
+  if (e.pisos > 0 && r() < 0.6) { const cx = x0 + 1.8 + r() * (w - 3.6); o.caja(k, cx - 1.5, cx + 1.5, techo, techo + 2.4, fondo - 4, fondo - 0.3, false); }
+  if (r() < 0.5) { const ax = x0 + 1 + r() * (w - 2); o.caja('metal', ax - 0.02, ax + 0.02, techo, techo + 3, F + 2, F + 2.04); for (const y of [2.5, 2.75, 3]) o.caja('metal', ax - 0.5, ax + 0.5, techo + y - 0.03, techo + y, F + 2, F + 2.03); }
+}
+
+const texPersiana = () => textura(lienzo(64, 256, (ctx, w, h) => {
+  for (let y = 0; y < h; y += 16) { const g = ctx.createLinearGradient(0, y, 0, y + 16); g.addColorStop(0, '#8f8b82'); g.addColorStop(0.3, '#d9d5ca'); g.addColorStop(0.85, '#c4bfb3'); g.addColorStop(1, '#6b675f'); ctx.fillStyle = g; ctx.fillRect(0, y, w, 16); }
+}));
+
+/** Vidrio visto de afuera: interior oscuro con cortinas insinuadas (refleja el cielo por el entorno). */
+const texInterior = (luz: boolean) => {
+  const r = aleatorio(luz ? 3 : 8);
+  const t = textura(lienzo(512, 256, (ctx, w, h) => {
+    ctx.fillStyle = luz ? '#b98f5c' : '#1c2329'; ctx.fillRect(0, 0, w, h);
+    for (let i = 0; i < 46; i++) { const c = luz ? `rgba(${200 + r() * 55},${150 + r() * 70},${90 + r() * 60},.35)` : `rgba(${90 + r() * 90},${92 + r() * 80},${90 + r() * 70},.16)`; ctx.fillStyle = c; ctx.fillRect(r() * w, r() * h * 0.6, 8 + r() * 46, 40 + r() * h); }
+  }));
+  t.repeat.set(1 / 4, 1 / 3.1);
+  return t;
+};
+
+const comunes: Record<string, () => THREE.MeshStandardMaterial> = {
+  moldura: () => conFoto(new THREE.MeshStandardMaterial({ color: '#e3ddd1', roughness: 0.9 }), 'revoque', { repite: 1 / 3.2, tinte: '#efeae0' }),
+  zocalo: () => conFoto(new THREE.MeshStandardMaterial({ color: '#77706a', roughness: 0.9 }), 'revoque', { repite: 1 / 1.6, tinte: '#837b73' }),
+  losa: () => conFoto(new THREE.MeshStandardMaterial({ color: '#8b8780', roughness: 0.95 }), 'hormigon', { repite: 1 / 2.4, tinte: '#a5a19a' }),
+  madera: () => conFoto(new THREE.MeshStandardMaterial({ color: '#5a3c28', roughness: 0.6 }), 'madera', { repite: [1 / 1.2, 1 / 2.4], tinte: '#a07a62' }),
+  metal: () => new THREE.MeshStandardMaterial({ color: '#3b3f43', roughness: 0.45, metalness: 0.6 }),
+  reja: () => new THREE.MeshStandardMaterial({ color: '#23262a', roughness: 0.5, metalness: 0.5 }),
+  marco: () => new THREE.MeshStandardMaterial({ color: '#e8e6e0', roughness: 0.5 }),
+  chapaBlanca: () => new THREE.MeshStandardMaterial({ color: '#c9ccca', roughness: 0.55 }),
+  cortina: () => { const t = texPersiana(); t.repeat.set(1, 1 / 0.9); return new THREE.MeshStandardMaterial({ map: t, roughness: 0.6 }); },
+  vidrio: () => new THREE.MeshStandardMaterial({ map: texInterior(false), roughness: 0.06, metalness: 0.25, envMapIntensity: 1.3 }),
+  vidrioLuz: () => new THREE.MeshStandardMaterial({ map: texInterior(false), roughness: 0.06, metalness: 0.25, envMapIntensity: 1.3, emissiveMap: texInterior(true), emissive: '#ffffff', emissiveIntensity: 0 }),
+};
+/** La foto del revoque y la luz del cielo lavan la pintura: se compensa con algo más de saturación. */
+function muroPintado(color: string) {
+  const c = new THREE.Color(color), h = { h: 0, s: 0, l: 0 };
+  c.getHSL(h, THREE.SRGBColorSpace);
+  c.setHSL(h.h, Math.min(1, h.s * 1.5), h.l, THREE.SRGBColorSpace);
+  return conFoto(new THREE.MeshStandardMaterial({ color: c, roughness: 0.94 }), 'revoque', { repite: 1 / 3.2, tinte: c });
+}
+const materialesFachada = new Map<string, THREE.MeshStandardMaterial>();
+function materialDe(clave: string) {
+  let m = materialesFachada.get(clave);
+  if (!m) {
+    m = clave.startsWith('muro:') ? muroPintado(clave.slice(5)) : comunes[clave]();
+    m.name = `fachada-${clave}`;
+    materialesFachada.set(clave, m);
+  }
+  return m;
 }
 
 interface Lote { n: number; ancho: number; pisos: number; color: string; rubro?: string; detalle?: Detalle; toldo?: string }
@@ -198,7 +261,7 @@ function generar(): Edificio[] {
         const ancho = l.ancho * k;
         // viviendas y casonas: planta baja alta + planta alta; el resto, planta baja + pisos
         lista.push({
-          x: x - ancho / 2, ancho, pisos: l.pisos, alto: 4.2 + l.pisos * 3.1 + 0.6, lado: 1, color: l.color,
+          x: x - ancho / 2, ancho, pisos: l.pisos, alto: PB + l.pisos * PISO + PARAPETO, lado: 1, color: l.color,
           rubro: l.rubro ?? '', vivienda: !l.rubro, numero: l.n, detalle: l.detalle, toldo: l.toldo ?? null, semilla: 100 + n++,
         });
         x -= ancho;
@@ -210,7 +273,7 @@ function generar(): Edificio[] {
       const ancho = Math.min(b - x, 7 + Math.floor(r() * 7));
       const pisos = Math.floor(r() * 3);
       lista.push({
-        x: x + ancho / 2, ancho, pisos, alto: 4.2 + pisos * 3.1 + 0.6, lado: 1,
+        x: x + ancho / 2, ancho, pisos, alto: PB + pisos * PISO + PARAPETO, lado: 1,
         color: COLORES[Math.floor(r() * COLORES.length)], rubro: RUBROS[n % RUBROS.length],
         toldo: r() < 0.45 ? TOLDOS[Math.floor(r() * TOLDOS.length)] : null, semilla: 100 + n++,
       });
@@ -227,7 +290,7 @@ const MAT = {
   reja: new THREE.MeshStandardMaterial({ color: '#23262a', roughness: 0.5, metalness: 0.6 }),
   terracota: new THREE.MeshStandardMaterial({ color: '#a2543a', roughness: 0.85 }),
   madera: new THREE.MeshStandardMaterial({ color: '#6b4a33', roughness: 0.8 }),
-  teja: new THREE.MeshStandardMaterial({ color: '#8f4a34', roughness: 0.9 }),
+  teja: conFoto(new THREE.MeshStandardMaterial({ color: '#8f4a34', roughness: 0.9 }), 'teja', { repite: [6, 0.6], tinte: '#ffffff' }),
 };
 
 /** Reja de frente: barrotes verticales con dos planchuelas. */
@@ -319,7 +382,7 @@ function Rasgos({ e, hormigon }: { e: Edificio; hormigon: THREE.Material }) {
       return (
         <>
           {Array.from({ length: e.pisos }, (_, p) => {
-            const y = 4.2 + p * 3.1 + 0.75;
+            const y = PB + p * PISO + 0.75;
             return (
               <group key={p}>
                 <Caja p={[e.x, y, F - 0.55]} s={[e.ancho - 0.8, 0.14, 1.1]} m={hormigon} />
@@ -345,47 +408,42 @@ function Rasgos({ e, hormigon }: { e: Edificio; hormigon: THREE.Material }) {
   }
 }
 
-/** Fachadas comerciales sobrias de fondo, generadas proceduralmente. */
+/** Frentes de la vereda sur: volumen por edificio, rasgos relevados, carteles, toldos y árboles de cazuela. */
 export function Fachadas() {
   const horario = useEscena((s) => s.horario);
-  const datos = useMemo(() => {
-    const rev = texRevoque();
-    return generar().map((e) => {
-      const { map, bumpMap, emissiveMap } = texturasFachada(e);
-      // el propio dibujo del frente da el relieve: vanos y vidrieras hundidos, marcos y molduras salientes
-      const frente = new THREE.MeshStandardMaterial({ map, bumpMap, bumpScale: 2.2, emissiveMap, emissive: '#ffffff', emissiveIntensity: 0, roughness: 0.88 });
-      const resto = new THREE.MeshStandardMaterial({ color: e.color, map: rev.map, bumpMap: rev.bumpMap, bumpScale: 1.2, roughness: 0.94 });
-      const mats = [resto, resto, resto, resto, resto, resto];
-      mats[e.lado > 0 ? 5 : 4] = frente;
-      return { e, mats, frente };
-    });
+  const { edificios, mallas } = useMemo(() => {
+    const edificios = generar(), obra = new Obra();
+    edificios.forEach((e) => construir(obra, e));
+    return { edificios, mallas: obra.mallas() };
   }, []);
   useEffect(() => {
-    datos.forEach((d) => (d.frente.emissiveIntensity = horario === 'tarde' ? 0.9 : horario === 'dorada' ? 0.25 : 0));
-  }, [horario, datos]);
-  const P = T.profundidadManzana;
+    materialDe('vidrioLuz').emissiveIntensity = horario === 'noche' ? 1.1 : horario === 'tarde' ? 0.7 : horario === 'dorada' ? 0.15 : 0;
+  }, [horario]);
   const m = useMat();
+  const F = T.lineaFachada;
   return (
     <group name="fachadas">
-      {datos.map(({ e, mats }, i) => {
-        const z = e.lado * (T.lineaFachada + P / 2);
-        return (
-          <group key={i}>
-            <mesh position={[e.x, e.alto / 2, z]} material={mats} castShadow receiveShadow>
-              <boxGeometry args={[e.ancho - 0.04, e.alto, P]} />
+      {mallas.map(({ clave, geo }) => <mesh key={clave} geometry={geo} material={materialDe(clave)} castShadow receiveShadow />)}
+      {edificios.map((e, i) => (
+        <group key={i}>
+          <Rasgos e={e} hormigon={m.hormigon} />
+          {!e.vivienda && (
+            <>
+              <Caja p={[e.x, 3.55, F - 0.07]} s={[e.ancho - 0.7, 0.72, 0.12]} m={m.aceroOscuro} />
+              <Cartel texto={e.numero ? `${e.rubro} · ${e.numero}` : e.rubro} ancho={Math.min(e.ancho - 0.9, 7)} alto={0.62} position={[e.x, 3.55, F - 0.135]} rotation={[0, Math.PI, 0]} fondo={LETREROS[e.semilla % LETREROS.length]} color="#f6f1e8" />
+            </>
+          )}
+          {e.vivienda && e.numero && <Cartel texto={String(e.numero)} ancho={0.5} alto={0.25} position={[e.x + 1.2, 2.1, F - 0.012]} rotation={[0, Math.PI, 0]} fondo="#20324a" />}
+          {e.toldo && (
+            <mesh position={[e.x, 3.05, F - 0.62]} rotation={[-0.32, 0, 0]} castShadow>
+              <boxGeometry args={[e.ancho - 1.2, 0.05, 1.3]} />
+              <meshStandardMaterial color={e.toldo} roughness={0.9} />
             </mesh>
-            <Rasgos e={e} hormigon={m.hormigon} />
-            {e.toldo && (
-              <mesh position={[e.x, 3.7, e.lado * (T.lineaFachada - 0.6)]} rotation={[e.lado * -0.35, 0, 0]} castShadow>
-                <boxGeometry args={[e.ancho - 1.2, 0.05, 1.3]} />
-                <meshStandardMaterial color={e.toldo} roughness={0.9} />
-              </mesh>
-            )}
-          </group>
-        );
-      })}
+          )}
+        </group>
+      ))}
       {/* Árboles en cazuelas frente a las viviendas (912–954 y cuadra del 1000) */}
-      {datos.filter(({ e }) => e.numero && e.detalle === 'rejas').map(({ e }, i) => (
+      {edificios.filter((e) => e.numero && e.detalle === 'rejas').map((e, i) => (
         <Arbol key={e.numero} position={[e.x + 1.2, T.alturaCordon, T.medioAnchoCalzada + 0.75]} tipo="verde" escala={0.62 + (i % 3) * 0.06} semilla={40 + i} cazuela />
       ))}
     </group>

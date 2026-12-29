@@ -116,6 +116,7 @@ La suite usa Chromium y simula el rechazo de WebXR o la ausencia de WebGL. No ce
 | Tipografía `public/fonts/` | [Inter](https://rsms.me/inter/), [SIL Open Font License 1.1](https://github.com/rsms/inter/blob/master/LICENSE.txt). |
 | Tipografía web de la landing | Instrument Serif, Outfit, JetBrains Mono y Plus Jakarta Sans desde [Google Fonts](https://fonts.google.com/), SIL Open Font License 1.1. |
 | Cielos `public/hdri/` | [Poly Haven](https://polyhaven.com/), [CC0](https://polyhaven.com/license). |
+| Ciudad de alrededor `public/ciudad/` | © colaboradores de OpenStreetMap (ODbL), Overture Maps, Google y Microsoft Open Buildings, Copernicus Sentinel-2 y Terrain Tiles. Detalle y método en [LICENCIAS.md](public/ciudad/LICENCIAS.md). La atribución debe quedar visible. |
 | Renders, vistas comparativas, QR y maquetas GLB | Generados para este proyecto a partir de la escena o de los scripts del repositorio. |
 | Fotos comerciales `public/headsets/` | Wikimedia Commons: Quest 2, M. Prandstätter (CC BY 2.0); Quest 3S, WiiBoi (CC BY 4.0); PICO 4 Ultra, Kachi-lan, y Quest 3, Kyu3a (ambas CC BY-SA 4.0). Vive XR Elite: imagen oficial de HTC; verificá sus permisos antes de redistribuirla. La edición pública no incluye estas fotos. |
 | Visor AR y decodificadores | [Inventario de dependencias AR](public/ar/vendor/README.md). |
@@ -180,5 +181,5 @@ public/fonts        Inter (OFL)
 Los dos builds muestran y comprueban presupuestos: 100 KiB de JS gzip para la landing, 600 KiB de JS gzip adicional para el visor, 600 KiB para la página y motor AR (texto y JS gzip, WASM sin compresión) y 1800 KiB por GLB. Son límites de transferencia, no una medición de FPS; para comparar fluidez, medí la misma escena y horario con ambos ajustes en un teléfono Android y en un visor físico.
 
 > Traza de 2 cuadras (Senador Pérez – Lamadrid en T – Balcarce) definida en `src/config/trazado.ts` (`CALLES`).
-> Borde norte abierto sobre la barranca del Parque Xibi Xibi; el Ascensor Urbano 2 se modeló a partir de Street View
+> Borde norte abierto sobre la barranca que baja al río Grande (B° Belgrano); el Ascensor Urbano 2 se modeló a partir de Street View
 > (tótem grafito, explanada con bolardos, pórtico terracota y torre). Las medidas son aproximadas, no un relevamiento topográfico.

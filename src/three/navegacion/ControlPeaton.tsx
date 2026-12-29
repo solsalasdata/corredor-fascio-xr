@@ -20,6 +20,9 @@ const alturaOjos = () => (useEscena.getState().simVR ? 1.68 : T.alturaOjos);
 /** Límite norte del peatón en x: la explanada del Ascensor llega más lejos que la vereda. */
 const zMinEn = (x: number) => (x > PLAZA_ASCENSOR.x0 + 0.5 && x < PLAZA_ASCENSOR.x1 - 0.5 ? PLAZA_ASCENSOR.z0 + 0.6 : -T.lineaFachada + 0.35);
 
+/** Límite sur: las rejas, columnas y pilares de los frentes avanzan hasta 1 m sobre la línea municipal. */
+const Z_MAX = T.lineaFachada - 1.3;
+
 /** Último salto de la barra ya atendido (sobrevive al desmontaje del control). */
 let saltoAtendido = 0;
 
@@ -34,11 +37,10 @@ export function ControlPeaton() {
   const teclas = useRef(new Set<string>());
 
   const irA = (w: Waypoint, instantaneo = false) => {
-    const lim = T.lineaFachada - 0.35;
     const p1 = new THREE.Vector3(
       Math.max(RECORRIDO_PEATON[0], Math.min(RECORRIDO_PEATON[1], w.posicion[0])), 0, 0,
     );
-    p1.z = Math.max(zMinEn(p1.x), Math.min(lim, w.posicion[2]));
+    p1.z = Math.max(zMinEn(p1.x), Math.min(Z_MAX, w.posicion[2]));
     const obj = new THREE.Vector3(...w.objetivo);
     const yaw1 = yawHacia(p1, obj);
     const ojo = alturaOjos() + alturaPiso(p1.x, p1.z, useEscena.getState().estado);
@@ -145,7 +147,7 @@ export function ControlPeaton() {
         s.pos.x += (-sy * fwd + cy * der) * v;
         s.pos.z += (-cy * fwd - sy * der) * v;
         s.pos.x = Math.max(RECORRIDO_PEATON[0], Math.min(RECORRIDO_PEATON[1], s.pos.x));
-        s.pos.z = Math.max(zMinEn(s.pos.x), Math.min(T.lineaFachada - 0.35, s.pos.z));
+        s.pos.z = Math.max(zMinEn(s.pos.x), Math.min(Z_MAX, s.pos.z));
       }
     }
     const piso = alturaPiso(s.pos.x, s.pos.z, useEscena.getState().estado);
