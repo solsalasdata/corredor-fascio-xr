@@ -139,7 +139,7 @@ function construir(o: Obra, e: Edificio) {
       o.caja('moldura', a - 0.12, a, c, d + 0.12, F - 0.05, F); o.caja('moldura', b, b + 0.12, c, d + 0.12, F - 0.05, F); o.caja('moldura', a, b, d, d + 0.12, F - 0.05, F);
       continue;
     }
-    const cerrado = v.tipo === 'vidriera' && r() < 0.28;
+    const cerrado = v.tipo === 'vidriera' && !e.numero && r() < 0.28; // los comercios relevados van abiertos
     if (cerrado) { o.cara('cortina', [a, c, zi - 0.12], [b, c, zi - 0.12], [b, d, zi - 0.12], [a, d, zi - 0.12], [0, 0, -1]); continue; }
     o.cara(r() < 0.45 || v.tipo === 'vidriera' ? 'vidrioLuz' : 'vidrio', [a, c, zi], [b, c, zi], [b, d, zi], [a, d, zi], [0, 0, -1]);
     const hojas = v.tipo === 'vidriera' ? Math.max(2, Math.round((b - a) / 1.3)) : 2;
@@ -433,7 +433,7 @@ export function Fachadas() {
               <Cartel texto={e.numero ? `${e.rubro} · ${e.numero}` : e.rubro} ancho={Math.min(e.ancho - 0.9, 7)} alto={0.62} position={[e.x, 3.55, F - 0.135]} rotation={[0, Math.PI, 0]} fondo={LETREROS[e.semilla % LETREROS.length]} color="#f6f1e8" />
             </>
           )}
-          {e.vivienda && e.numero && <Cartel texto={String(e.numero)} ancho={0.36} alto={0.18} position={[e.x + 1.15, 2.1, F - 0.012]} rotation={[0, Math.PI, 0]} fondo="#20324a" />}
+          {e.vivienda && e.numero && <Cartel texto={String(e.numero)} ancho={0.5} alto={0.25} position={[e.x + 1.2, 2.1, F - 0.012]} rotation={[0, Math.PI, 0]} fondo="#20324a" />}
           {e.toldo && (
             <mesh position={[e.x, 3.05, F - 0.62]} rotation={[-0.32, 0, 0]} castShadow>
               <boxGeometry args={[e.ancho - 1.2, 0.05, 1.3]} />
