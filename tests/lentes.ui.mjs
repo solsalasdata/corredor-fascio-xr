@@ -6,6 +6,7 @@ import { preview } from 'vite';
 const servidores = [];
 let browser;
 const base = {};
+const abrirNavegador = () => chromium.launch({ args: ['--use-angle=swiftshader', '--enable-unsafe-swiftshader'] });
 
 before(async () => {
   for (const [edicion, mode] of [['comercial', undefined], ['campana', 'campana']]) {
@@ -13,15 +14,15 @@ before(async () => {
     servidores.push(servidor);
     base[edicion] = 'http://127.0.0.1:' + servidor.httpServer.address().port;
   }
-  browser = await chromium.launch({ args: ['--use-angle=swiftshader', '--enable-unsafe-swiftshader'] });
+  browser = await abrirNavegador();
 });
 
 after(async () => {
   try { await browser?.close(); } finally { await Promise.all(servidores.map((s) => s.close())); }
 });
 
-async function abrir(url, xr, opciones) {
-  const pagina = await browser.newPage(opciones);
+async function abrir(url, xr, opciones, navegador = browser) {
+  const pagina = await navegador.newPage(opciones);
   await pagina.addInitScript((modos) => {
     Object.defineProperty(navigator, 'xr', { configurable: true, value: {
       isSessionSupported: async (modo) => modos.includes(modo), addEventListener() {}, removeEventListener() {},
@@ -70,10 +71,13 @@ test('en los lentes se habilitan las entradas cuando la escena termina de prepar
   } finally { await pagina.close(); }
 });
 
+// Navegador propio: en GitHub, el que dibujó la escena completa tarda unos 50 s en vaciar su cola gráfica (por software) y
+// frena a la página siguiente; con uno nuevo la foto responde en 1 s.
 test('la foto 360° pide la sesión inmersiva al tocar su botón', { timeout: 60000 }, async () => {
-  const pagina = await abrir(`${base.campana}/?view=render`, ['immersive-vr']);
+  const propio = await abrirNavegador();
   try {
+    const pagina = await abrir(`${base.campana}/?view=render`, ['immersive-vr'], undefined, propio);
     await pagina.getByRole('button', { name: /Ver en los anteojos/ }).click();
     await pagina.waitForFunction(() => window.pedida === 'immersive-vr');
-  } finally { await pagina.close(); }
+  } finally { await propio.close(); }
 });
