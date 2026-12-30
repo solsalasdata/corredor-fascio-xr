@@ -16,7 +16,7 @@ export interface Toma360 {
 
 const O = Math.PI / 2;
 export const TOMAS_360: Toma360[] = [
-  { id: 'aire', titulo: 'Desde el aire', corto: 'Aire', pos: [-6, 34, 4], mira: [0.3, -0.82], van: ['cuadra-1000', 'ascensor', 'parada', 'cuadra-900', 'balcarce'], lugar: 'nodo' },
+  { id: 'aire', titulo: 'Desde el aire', corto: 'Aire', pos: [-6, 34, 4], mira: [0.3, -0.95], van: ['cuadra-1000', 'ascensor', 'parada', 'cuadra-900', 'balcarce'], lugar: 'nodo' },
   { id: 'cuadra-1000', titulo: 'Cuadra del 1000', corto: 'Cuadra 1000', pos: [-73.5, 1.65, -9.7], mira: [-O * 1.6, 0.06], van: ['ascensor', 'aire'], lugar: 'cuadra-1000' },
   { id: 'ascensor', titulo: 'Ascensor Urbano 2', corto: 'Ascensor', pos: [-17, 1.8, -14], mira: [-0.25, 0.05], van: ['cuadra-1000', 'parada', 'aire'], lugar: 'lugar-ascensor' },
   { id: 'parada', titulo: 'La parada', corto: 'Parada', pos: [2, 1.65, -8.6], mira: [1.1, 0.02], van: ['ascensor', 'cuadra-900', 'aire'], lugar: 'lugar-parada' },
