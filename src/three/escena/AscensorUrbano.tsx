@@ -6,7 +6,7 @@ import { propuestaConfig } from '../../config/propuestaConfig';
 import { T, CALLES, bordes, tramos, LAMADRID } from '../../config/trazado';
 import { aleatorio, cajaMundo } from '../util/geometria';
 import { texHormigonPeinado, texLadrilloVisto, texPasto, texPiedraBola } from '../util/texturas';
-import { useMat } from '../util/materiales';
+import { hazDeLuz, useMat } from '../util/materiales';
 import { restarHuecos } from '../util/piezas';
 import { RAMPA, Rampa } from '../modulos/Accesibilidad';
 import { Bloque, Caja, Cartel } from './Elementos';
@@ -78,7 +78,7 @@ function useMaterialesLocales() {
       pasto: conFoto(new THREE.MeshStandardMaterial({ ...tPasto, roughness: 1, bumpScale: 2 }), 'pasto', { repite: 6 / 4 }),
       bajo: conFoto(new THREE.MeshStandardMaterial({ map: tPastoBajo, color: '#d9dccb', roughness: 1 }), 'pasto', { repite: [512 / 8, 16 / 8], tinte: '#d9dccb' }),
       led: new THREE.MeshStandardMaterial({ color: '#fff6e0', emissive: '#fff1d0', emissiveIntensity: 1.2 }),
-      cono: new THREE.MeshBasicMaterial({ color: '#fff0d8', transparent: true, opacity: 0.028, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide, fog: false, toneMapped: false, visible: false }),
+      cono: hazDeLuz('#fff0d8'),
     }, 'ascensor'),
     [],
   );

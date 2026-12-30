@@ -1,4 +1,5 @@
-// Vuelve a sacar las imágenes de las portadas (campaña y comercial) y del comparador a partir de la escena 3D.
+// Vuelve a sacar las imágenes de las secciones (campaña y comercial) y del comparador a partir de la escena 3D.
+// La imagen principal de las portadas (campana/portada*) no sale de acá: es un render de Blender (scripts/render/publicar.mjs).
 // Uso: node scripts/imagenes-portada.mjs [archivo…]   p. ej. `campana/aerea comparar`; sin argumentos, todas
 // (correr antes `npm run exportar-ar`: el comparador usa las maquetas AR)
 import { resolve } from 'node:path';
@@ -10,9 +11,7 @@ const root = resolve(import.meta.dirname, '..');
 const img = resolve(root, 'public/img');
 /** archivo, waypoint, ancho, alto, horario */
 const TOMAS = [
-  ['campana/portada', 'ascensor', 1920, 1080, 'dia'],
   ['campana/ascensor', 'ascensor', 1200, 675, 'dia'],
-  ['campana/portada-movil', 'ascensor', 900, 1057, 'dia'],
   ['stand-ascensor', 'ascensor', 1600, 1000, 'dia'],
   ['campana/parada', 'refugio', 1600, 1122, 'dia'],
   ['stand-nodo', 'refugio', 1600, 1000, 'dia'],

@@ -1,6 +1,6 @@
 [
-  { "nombre": "portada", "pos": [-8, 8.5, 8], "mira": [-16, 2, -22], "fov": 55, "w": 1920, "h": 1080 },
-  { "nombre": "portada-movil", "pos": [-8, 8.5, 8], "mira": [-16, 2, -22], "fov": 75, "w": 900, "h": 1057 },
+  { "nombre": "portada", "pos": [15, 8, 6], "mira": [-16, 9.2, -21], "fov": 55, "w": 1920, "h": 1080 },
+  { "nombre": "portada-movil", "pos": [15, 8, 6], "mira": [-7, 7.6, -20], "fov": 70, "w": 900, "h": 1057 },
   { "nombre": "render-anden", "pos": [6.2, 1.65, -9.6], "mira": [-6, 1.35, -10.2], "fov": 58, "w": 1920, "h": 1080 },
   { "nombre": "render-parada", "pos": [15, 1.7, 1.5], "mira": [0, 2.0, -10], "fov": 48, "w": 1920, "h": 1080 },
   { "nombre": "360-parada", "pos": [2, 1.65, -8.6], "pano": true, "w": 4096, "h": 2048 },

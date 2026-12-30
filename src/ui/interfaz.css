@@ -186,7 +186,7 @@
   .ui .dock button { padding: 8px 9px; font-size: 11px; letter-spacing: 0.04em; }
   .dock .vista em { font-size: 14px; }
   .dock .sep { display: none; }
-  .planta, .mas, .planta + .mas, .tarjeta { bottom: auto; top: 112px; max-height: calc(100dvh - 330px); overflow-y: auto; }
+  .planta, .mas, .planta + .mas, .tarjeta { bottom: auto; top: 126px; max-height: calc(100dvh - 344px); overflow-y: auto; }
   .joystick { bottom: 190px; }
 }
 @media (max-width: 640px) {
@@ -275,7 +275,7 @@
 .ui .dia-noche button { padding: 6px 12px; border: var(--borde); border-radius: 999px; font-size: 12px; }
 .ui .dia-noche button.activo { background: var(--primario); }
 @media (max-width: 640px), (max-height: 500px) {
-  .ui .lugares.mas { max-height: calc(100dvh - 300px); }
+  .ui .lugares.mas { max-height: calc(100dvh - 330px); }
   .tarjeta-lugar { padding: 14px 16px 12px; }
   .tarjeta-lugar h3 { font-size: 22px; margin-bottom: 4px; }
   .tarjeta-lugar .tarjeta-beneficio { font-size: 13px; margin-bottom: 8px; }

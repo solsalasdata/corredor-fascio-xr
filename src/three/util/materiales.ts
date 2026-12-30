@@ -39,6 +39,18 @@ function crearTexturas() {
 }
 const tex = () => (texCache ??= crearTexturas());
 
+/** Haz de las farolas: más denso junto a la lámpara y desvanecido en el borde y hacia el suelo (sin contorno de triángulo). */
+export function hazDeLuz(color: string) {
+  const m = new THREE.MeshBasicMaterial({ color, transparent: true, opacity: 0.06, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide, fog: false, toneMapped: false, visible: false });
+  m.onBeforeCompile = (sh) => {
+    sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 vHazN, vHazP; varying float vHazY;')
+      .replace('#include <project_vertex>', '#include <project_vertex>\nvHazN = normalMatrix * normal; vHazP = mvPosition.xyz; vHazY = uv.y;');
+    sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec3 vHazN, vHazP; varying float vHazY;')
+      .replace('#include <opaque_fragment>', 'float cara = abs(dot(normalize(vHazN), normalize(vHazP)));\ndiffuseColor.a *= cara * cara * vHazY * vHazY;\n#include <opaque_fragment>');
+  };
+  return m;
+}
+
 function crearSet() {
   const t = tex();
   // `repite` = metros por unidad de UV de cada pieza ÷ lado real de la foto (ver public/tex/LICENCIAS.md).
@@ -83,7 +95,7 @@ function crearSet() {
     botonSOS: std({ color: '#5a0d0f', emissive: P.alerta, emissiveIntensity: 2.2, roughness: 0.35 }),
     ledCeleste: std({ color: '#d9f1ff', emissive: '#4fc3ff', emissiveIntensity: 1.5, roughness: 0.4 }),
     /** Cono de luz de luminarias y faros: solo visible en Modo Noche. */
-    conoLuz: new THREE.MeshBasicMaterial({ color: '#ffdfae', transparent: true, opacity: 0.028, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide, fog: false, toneMapped: false, visible: false }),
+    conoLuz: hazDeLuz('#ffdfae'),
     faroBus: std({ color: '#d4dade', metalness: 0.3, roughness: 0.12, emissive: '#fff4d0', emissiveIntensity: 1.5 }),
     stopBus: std({ color: '#400', emissive: '#ff2a1a', emissiveIntensity: 1.2 }),
     plasticoGris: std({ color: '#5d646b', roughness: 0.55 }),

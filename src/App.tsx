@@ -29,18 +29,22 @@ export default function App({ Landing }: { Landing: ComponentType<LandingProps> 
   const [stand, setStand] = useState(() => new URLSearchParams(window.location.search).get('modo') === 'stand');
   const [vista3D, setVista3D] = useState(() => new URLSearchParams(window.location.search).get('vista'));
   const [luz, setLuz] = useState(() => new URLSearchParams(window.location.search).get('luz'));
-  const ir = useCallback((v: Vista, modoStand = false) => {
+  /** `punto`: vista del visor 3D o toma 360° en la que se entra. */
+  const ir = useCallback((v: Vista, modoStand = false, punto: string | null = null) => {
     const url = new URL(window.location.href);
     if (v === 'viewer') url.searchParams.set('view', '3d');
+    else if (v === 'render') url.searchParams.set('view', 'render');
     else url.searchParams.delete('view');
     if (v === 'viewer' && modoStand) url.searchParams.set('modo', 'stand');
     else url.searchParams.delete('modo');
     url.searchParams.delete('vista');
     url.searchParams.delete('luz');
+    url.searchParams.delete('toma');
+    if (punto) url.searchParams.set(v === 'render' ? 'toma' : 'vista', punto);
     url.hash = '';
     window.history.replaceState(null, '', url);
     setStand(modoStand);
-    setVista3D(null);
+    setVista3D(v === 'viewer' ? punto : null);
     setLuz(null);
     setView(v);
   }, []);
@@ -49,11 +53,11 @@ export default function App({ Landing }: { Landing: ComponentType<LandingProps> 
   if (Taller && new URLSearchParams(window.location.search).get('view') === 'taller') return <Suspense fallback={null}><Taller /></Suspense>;
   if (view === 'landing') return <Landing onAbrirVisor={(modoStand) => ir('viewer', modoStand)} />;
   if (view === 'comparar') return <VistaSin3D onVolver={() => ir('landing')} />;
-  if (view === 'render') return <Suspense fallback={<CargandoVisor />}><VistaRender onVolver={() => ir('landing')} /></Suspense>;
+  if (view === 'render') return <Suspense fallback={<CargandoVisor />}><VistaRender onVolver={() => ir('landing')} onVer3D={(lugar) => ir('viewer', false, lugar)} /></Suspense>;
   return (
     <LimiteVisor onVolver={() => ir('landing')}>
       <Suspense fallback={<CargandoVisor />}>
-        <Visor lentes={view === 'lentes'} stand={stand} vista3D={vista3D} luz={luz} onVolver={() => ir('landing')} />
+        <Visor lentes={view === 'lentes'} stand={stand} vista3D={vista3D} luz={luz} onFoto360={(toma) => ir('render', false, toma)} onVolver={() => ir('landing')} />
       </Suspense>
     </LimiteVisor>
   );

@@ -236,6 +236,8 @@ export function Interfaz({ onVolver, onEnfocarVisor, onFoto360 }: { onVolver?: (
   const [mas, setMas] = useState(false);
   const [planta, setPlanta] = useState(false);
   const [lugares, setLugares] = useState(false);
+  // Al elegir un lugar (en el panel o tocándolo en la escena) su ficha ocupa el sitio del panel.
+  useEffect(() => useEscena.subscribe((e, antes) => { if (e.lugar && e.lugar !== antes.lugar) setLugares(false); }), []);
   const [hora, setHora] = useState(false);
   const solicitud = useSolicitudXR((st) => st.solicitud);
   const urlVista = mas && s.waypoint ? new URL(enlaceVista(s.waypoint.id), window.location.href).href : null;

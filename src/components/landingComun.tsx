@@ -40,6 +40,9 @@ export function Encabezado({ indice, titulo, children }: { indice: string; titul
   );
 }
 
+/** Misma condición que el <source> de la portada en LandingCampana: celular o pantalla vertical (tableta). */
+export const MEDIA_VERTICAL = '(max-width: 700px), (max-aspect-ratio: 4/5)';
+
 const IMG = (n: string) => `${import.meta.env.BASE_URL}img/${n}.webp`;
 /** Ángulos clave del Modo Stand que se previsualizan en la portada (renders del propio modelo 3D). */
 export const ANGULOS = [
