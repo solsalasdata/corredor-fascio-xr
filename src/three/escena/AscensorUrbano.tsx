@@ -40,7 +40,9 @@ function geoTalud(ancho: number, segX: number, ruido: number, semilla: number) {
   for (let i = 0; i < p.count; i++) {
     const t = p.getZ(i) + 0.5; // 0 = norte (pie), 1 = borde superior
     const z = Z_PIE + t * TALUD - 0.01;
-    const n = t > 0.02 && t < 0.98 ? (r() - 0.5) * ruido : 0;
+    let n = t > 0.02 && t < 0.98 ? (r() - 0.5) * ruido : 0;
+    // el pasto queda por debajo de las calles que bajan (Senador Pérez y Balcarce)
+    if (ruido && CALLES.some((c) => c.cruza && Math.abs(p.getX(i) - c.x) < c.ancho / 2 + 4.5)) n = -0.45;
     p.setZ(i, z);
     p.setY(i, cotaNorte(z) + n);
   }
@@ -218,7 +220,11 @@ export function BordeNorte() {
       </mesh>
       {/* Calles que bajan por la barranca (Senador Pérez y Balcarce) */}
       {CALLES.filter((c) => c.cruza).map((c) => (
-        <TaludCalle key={c.id} x={c.x} ancho={c.ancho} m={m.asfalto} />
+        <group key={c.id}>
+          <TaludCalle x={c.x} ancho={c.ancho} m={m.asfalto} />
+          {/* empalme entre la calzada de la avenida y la bajada */}
+          <Bloque x={bordes(c) as unknown as [number, number]} y={[-0.8, -0.002]} z={[Z_MURO - 0.1, -T.medioAnchoCalzada]} m={m.asfalto} esc={4} sombra={false} />
+        </group>
       ))}
       {/* Murete bajo de piedra bola con pilares cuadrados de ladrillo visto */}
       {tramosMuro.map((r, i) => (
@@ -294,7 +300,7 @@ export function AscensorUrbano({ soloNodo = false }: { soloNodo?: boolean }) {
         <Caja key={i} p={[x + (LAMADRID.x + 18), hc + 0.25, z]} s={[0.55, 0.5, 0.55]} m={ml.hormigonClaro} />
       ))}
       {/* Tótem grafito con texto vertical y logo */}
-      <group position={[xT, hc, zT]}>
+      <group name="ascensor-contorno-totem" position={[xT, hc, zT]}>
         <Caja p={[0, 3.8, 0]} s={[1.0, 7.6, 0.55]} m={ml.grafito} />
       </group>
       {[1, -1].map((s) => (
@@ -312,7 +318,7 @@ export function AscensorUrbano({ soloNodo = false }: { soloNodo?: boolean }) {
       <Baranda desde={[P.x0 + 0.1, P.z0 + 0.1]} hasta={[CX - 2.2, P.z0 + 0.1]} m={ml.gris} />
       <Baranda desde={[CX + 2.2, P.z0 + 0.1]} hasta={[P.x1 - 0.1, P.z0 + 0.1]} m={ml.gris} />
       {/* Pórtico de acceso: marco metálico gris oscuro + portal interior rojo terracota + puertas vidriadas */}
-      <group position={[CX, hc, P.z0 + 1.0]}>
+      <group name="ascensor-contorno-portico" position={[CX, hc, P.z0 + 1.0]}>
         <Caja p={[-2.6, 2.3, 0]} s={[0.35, 4.6, 1.6]} m={ml.grafito} />
         <Caja p={[2.6, 2.3, 0]} s={[0.35, 4.6, 1.6]} m={ml.grafito} />
         <Caja p={[0, 4.75, -0.2]} s={[5.6, 0.4, 2.4]} m={ml.grafito} />
@@ -336,7 +342,7 @@ export function AscensorUrbano({ soloNodo = false }: { soloNodo?: boolean }) {
         ))}
       </group>
       {/* Torre vertical del ascensor que baja a calle Storni / B° Belgrano */}
-      <group>
+      <group name="ascensor-contorno-torre">
         <Bloque x={[CX - 2.3, CX + 2.3]} y={[-DESNIVEL, hc + 4.6]} z={[zTorre1, zTorre0]} m={m.vidrio} sombra={false} />
         {[[-2.3, zTorre0], [2.3, zTorre0], [-2.3, zTorre1], [2.3, zTorre1]].map(([dx, z], i) => (
           <Caja key={i} p={[CX + dx, (-DESNIVEL + hc + 4.6) / 2, z]} s={[0.25, DESNIVEL + hc + 4.6, 0.25]} m={ml.grafito} />

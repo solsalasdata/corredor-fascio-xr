@@ -6,7 +6,7 @@ import { PLAZA_ASCENSOR } from '../escena/AscensorUrbano';
 import { useEscena } from '../../store/useEscena';
 import { suave } from '../util/geometria';
 import { alturaPiso, waypointPendiente, waypointPorId, yawHacia } from './waypoints';
-import type { Waypoint } from '../../config/propuestaConfig';
+import type { Vec3, Waypoint } from '../../config/propuestaConfig';
 import { ignorarAtajo } from '../../ui/atajos';
 
 /**
@@ -36,11 +36,12 @@ export function ControlPeaton() {
   const anim = useRef<{ p0: THREE.Vector3; p1: THREE.Vector3; y0: number; y1: number; q0: number; q1: number; k: number; dur: number } | null>(null);
   const teclas = useRef(new Set<string>());
 
-  const irA = (w: Waypoint, instantaneo = false) => {
+  const irA = (w: Waypoint & { aPie?: Vec3 }, instantaneo = false) => {
+    const desde = w.aPie ?? w.posicion;
     const p1 = new THREE.Vector3(
-      Math.max(RECORRIDO_PEATON[0], Math.min(RECORRIDO_PEATON[1], w.posicion[0])), 0, 0,
+      Math.max(RECORRIDO_PEATON[0], Math.min(RECORRIDO_PEATON[1], desde[0])), 0, 0,
     );
-    p1.z = Math.max(zMinEn(p1.x), Math.min(Z_MAX, w.posicion[2]));
+    p1.z = Math.max(zMinEn(p1.x), Math.min(Z_MAX, desde[2]));
     const obj = new THREE.Vector3(...w.objetivo);
     const yaw1 = yawHacia(p1, obj);
     const ojo = alturaOjos() + alturaPiso(p1.x, p1.z, useEscena.getState().estado);

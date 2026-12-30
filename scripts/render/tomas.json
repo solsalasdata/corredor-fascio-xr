@@ -1,5 +1,12 @@
 [
+  { "nombre": "portada", "pos": [-8, 8.5, 8], "mira": [-16, 2, -22], "fov": 55, "w": 1920, "h": 1080 },
+  { "nombre": "portada-movil", "pos": [-8, 8.5, 8], "mira": [-16, 2, -22], "fov": 75, "w": 900, "h": 1057 },
   { "nombre": "render-anden", "pos": [6.2, 1.65, -9.6], "mira": [-6, 1.35, -10.2], "fov": 58, "w": 1920, "h": 1080 },
   { "nombre": "render-parada", "pos": [15, 1.7, 1.5], "mira": [0, 2.0, -10], "fov": 48, "w": 1920, "h": 1080 },
-  { "nombre": "parada-360", "pos": [2, 1.65, -8.6], "pano": true, "estereo": true, "w": 6144, "h": 3072 }
+  { "nombre": "360-parada", "pos": [2, 1.65, -8.6], "pano": true, "w": 4096, "h": 2048 },
+  { "nombre": "360-aire", "pos": [-6, 34, 4], "pano": true, "w": 4096, "h": 2048 },
+  { "nombre": "360-ascensor", "pos": [-17, 1.8, -14], "pano": true, "w": 4096, "h": 2048 },
+  { "nombre": "360-cuadra-900", "pos": [52, 1.65, 9.7], "pano": true, "w": 4096, "h": 2048 },
+  { "nombre": "360-cuadra-1000", "pos": [-73.5, 1.65, -9.7], "pano": true, "w": 4096, "h": 2048 },
+  { "nombre": "360-balcarce", "pos": [84, 1.65, -9.7], "pano": true, "w": 4096, "h": 2048 }
 ]

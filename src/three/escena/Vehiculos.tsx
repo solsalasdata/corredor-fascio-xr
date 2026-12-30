@@ -47,8 +47,7 @@ function pinturaAuto(color: string) {
 const opticas = new Set<THREE.MeshStandardMaterial>();
 const stops = new Set<THREE.MeshStandardMaterial>();
 let brilloFaro = 0.06, brilloStop = 0.15;
-escucharHorario((h) => {
-  const v = (dia: number, dorada: number, tarde: number, noche: number) => (h === 'noche' ? noche : h === 'tarde' ? tarde : h === 'dorada' ? dorada : dia);
+escucharHorario((v) => {
   brilloFaro = v(0.06, 0.6, 2.5, 5);
   brilloStop = v(0.15, 0.6, 1.8, 3.2);
   opticas.forEach((m) => { m.emissiveIntensity = brilloFaro; });

@@ -1,4 +1,6 @@
 import { create } from 'zustand';
+import { lugarPorId } from '../config/lugares';
+import { horarioDe, momentoDe } from '../three/util/momento';
 import { propuestaConfig, type ClaveModulo, type ModulosPropuesta } from '../config/propuestaConfig';
 
 export type Estado = 'actual' | 'propuesta' | 'comparar';
@@ -14,9 +16,15 @@ interface EstadoEscena {
   estado: Estado;
   modoNav: ModoNav;
   horario: Horario;
+  /** Deslizador de día a noche: 0 = pleno día, 1 = noche. Acompaña a `horario`. */
+  momento: number;
   vistaTecnica: boolean;
   modulos: ModulosPropuesta;
   hotspot: HotspotActivo | null;
+  /** Lugar elegido (parada, casa, cuadra…): contorno iluminado y tarjeta. */
+  lugar: string | null;
+  /** Lugar bajo el mouse o el foco del teclado. */
+  resaltado: string | null;
   /** Cada salto crea un nuevo pedido, incluso cuando se repite el destino. */
   waypoint: { id: string } | null;
   /** Posición del corte del comparador en pantalla: 0 = borde izquierdo (100% Actual), 1 = borde derecho (100% Propuesta). */
@@ -63,9 +71,12 @@ interface EstadoEscena {
   alternarEstado: () => void;
   setModoNav: (m: ModoNav) => void;
   setHorario: (h: Horario) => void;
+  setMomento: (t: number) => void;
   setVistaTecnica: (v: boolean) => void;
   toggleModulo: (k: ClaveModulo) => void;
   setHotspot: (h: HotspotActivo | null) => void;
+  setLugar: (id: string | null) => void;
+  setResaltado: (id: string | null) => void;
   irAWaypoint: (id: string, usarModoSugerido?: boolean) => void;
   setDivisor: (x: number) => void;
   setJoystick: (x: number, y: number) => void;
@@ -90,9 +101,12 @@ export const useEscena = create<EstadoEscena>((set, get) => ({
   estado: propuestaConfig.escena.estadoInicial,
   modoNav: propuestaConfig.escena.modoInicial,
   horario: propuestaConfig.escena.horarioInicial,
+  momento: momentoDe(propuestaConfig.escena.horarioInicial),
   vistaTecnica: false,
   modulos: { ...propuestaConfig.modulosPropuesta },
   hotspot: null,
+  lugar: null,
+  resaltado: null,
   waypoint: null,
   divisor: 0.5,
   joystick: { x: 0, y: 0 },
@@ -125,29 +139,33 @@ export const useEscena = create<EstadoEscena>((set, get) => ({
   setEstado: (estado) => set({ estado, hotspot: null }),
   alternarEstado: () => set({ estado: get().estado === 'propuesta' ? 'actual' : 'propuesta', hotspot: null }),
   setModoNav: (modoNav) => set({ modoNav }),
-  setHorario: (horario) => set({ horario }),
+  setHorario: (horario) => set({ horario, momento: momentoDe(horario) }),
+  setMomento: (momento) => set({ momento, horario: horarioDe(momento) }),
   setVistaTecnica: (vistaTecnica) => set({ vistaTecnica }),
   toggleModulo: (k) => set({ modulos: { ...get().modulos, [k]: !get().modulos[k] } }),
-  setHotspot: (hotspot) => set({ hotspot }),
+  setHotspot: (hotspot) => set(hotspot ? { hotspot, lugar: null } : { hotspot }),
+  setLugar: (lugar) => set({ lugar }),
+  setResaltado: (resaltado) => { if (get().resaltado !== resaltado) set({ resaltado }); },
   irAWaypoint: (id, usarModoSugerido = false) => {
-    const wp = propuestaConfig.waypoints.find((w) => w.id === id);
+    const lugar = lugarPorId(id);
+    const wp = lugar ?? propuestaConfig.waypoints.find((w) => w.id === id);
     if (!wp) return;
     const { modoNav, enXR, simVR } = get();
-    const cambios: Partial<EstadoEscena> = { waypoint: { id } };
+    const cambios: Partial<EstadoEscena> = { waypoint: { id }, lugar: lugar?.id ?? null, ...(lugar ? { hotspot: null } : {}) };
     if (!enXR && (modoNav === 'recorrido' || (usarModoSugerido && !simVR))) cambios.modoNav = wp.modoSugerido;
     set(cambios);
   },
   setDivisor: (divisor) => set({ divisor }),
   setJoystick: (x, y) => set({ joystick: { x, y } }),
   setPosPeaton: (posPeaton) => { if (Math.abs(posPeaton - get().posPeaton) > 0.5) set({ posPeaton }); },
-  caminarHasta: (x) => set({ modoNav: 'peaton', hotspot: null, saltoPeaton: { x, n: (get().saltoPeaton?.n ?? 0) + 1 } }),
+  caminarHasta: (x) => set({ modoNav: 'peaton', hotspot: null, lugar: null, saltoPeaton: { x, n: (get().saltoPeaton?.n ?? 0) + 1 } }),
   setTrotar: (trotar) => set({ trotar }),
   setCalleReal: (calleReal) => set(calleReal ? { calleReal, estadoEscaneo: 'cargando' } : { calleReal }),
   setEstadoEscaneo: (estadoEscaneo) => set({ estadoEscaneo }),
   setEnXR: (enXR, ar = false) => {
     const st = get();
     // En los lentes no hay deslizador de comparación ni vista técnica.
-    set({ enXR, enAR: enXR && ar, ...(enXR ? { vistaTecnica: false, estado: st.estado === 'comparar' ? 'propuesta' : st.estado } : {}) });
+    set({ enXR, enAR: enXR && ar, ...(enXR ? { vistaTecnica: false, lugar: null, resaltado: null, horario: st.horario, momento: momentoDe(st.horario), estado: st.estado === 'comparar' ? 'propuesta' : st.estado } : {}) });
   },
   setConLentes: (conLentes) => set({ conLentes }),
   setEscenaLista: (escenaLista) => set({ escenaLista }),
@@ -155,7 +173,7 @@ export const useEscena = create<EstadoEscena>((set, get) => ({
   escalarMaqueta: (f) => set({ escalaMaqueta: Math.min(3, Math.max(0.4, get().escalaMaqueta * f)) }),
   girarMaqueta: (g) => set({ giroMaqueta: (get().giroMaqueta + g) % 360 }),
   setVehiculos: (vehiculos) => set({ vehiculos }),
-  setModoRender: (modoRender) => set(modoRender ? { modoRender, vistaTecnica: false, hotspot: null } : { modoRender }),
+  setModoRender: (modoRender) => set(modoRender ? { modoRender, vistaTecnica: false, hotspot: null, lugar: null, resaltado: null } : { modoRender }),
   setCalidadReducida: (calidadReducida) => set({ calidadReducida }),
   pedirCaptura: () => set({ capturaN: get().capturaN + 1 }),
 }));

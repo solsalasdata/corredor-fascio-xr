@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 import { PLAZA_ASCENSOR } from '../escena/AscensorUrbano';
 import { propuestaConfig, type Waypoint } from '../../config/propuestaConfig';
+import { lugarPorId } from '../../config/lugares';
 import { T } from '../../config/trazado';
 import { useEscena, type Estado } from '../../store/useEscena';
 
@@ -11,7 +12,7 @@ export function waypointPendiente(): Waypoint | null {
   const w = useEscena.getState().waypoint;
   if (!w || w === consumido) return null;
   consumido = w;
-  return propuestaConfig.waypoints.find((x) => x.id === w.id) ?? null;
+  return lugarPorId(w.id) ?? propuestaConfig.waypoints.find((x) => x.id === w.id) ?? null;
 }
 
 export const waypointPorId = (id: string) => propuestaConfig.waypoints.find((x) => x.id === id)!;

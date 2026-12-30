@@ -79,7 +79,7 @@ export function EstadoActual({ sinNodo = false }: { sinNodo?: boolean }) {
             El cordón norte es de hormigón gris y solo está pintado de amarillo frente a cada parada. */}
         {REFUGIOS_EXISTENTES.slice(sinNodo ? 1 : 0, ar ? 1 : 2).map((x) => (
           <group key={x}>
-            <group position={[x, hc, Z_REFUGIO_EXISTENTE]}>
+            <group name="refugio-existente" position={[x, hc, Z_REFUGIO_EXISTENTE]}>
               {CHAPA_REFUGIO.map((geo, i) => (
                 <mesh key={i} position={[0, 1.2, 0]} rotation={[0, 0, Math.PI / 2]} geometry={geo} material={m.aceroOscuro} castShadow />
               ))}

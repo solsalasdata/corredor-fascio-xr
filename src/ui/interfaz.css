@@ -255,3 +255,30 @@
 
 .fuentes-mapa { margin: 10px 0 0; font-size: 11px; line-height: 1.4; opacity: .75; }
 .fuentes-mapa a { color: inherit; }
+
+/* ───────── Lugares, tarjeta del lugar elegido y deslizador de día a noche ───────── */
+.lugar-etiqueta { padding: 6px 13px; border-radius: 999px; background: rgba(8, 30, 58, .82); border: 1px solid rgba(120, 215, 255, .7); color: #fff; font: 500 13px/1.2 'Plus Jakarta Sans', sans-serif; white-space: nowrap; }
+.lugares { width: min(330px, calc(100vw - 40px)); }
+.lugares .micro button { font-size: 18px; line-height: 1; opacity: .7; }
+.lugares-cuadra { display: grid; gap: 6px; padding-top: 10px; border-top: var(--borde); }
+.ui .lugares-casas button { min-width: 52px; font-variant-numeric: tabular-nums; }
+.ui .mas-fila button:hover, .ui .dia-noche button:hover { background: rgba(255,255,255,.12); }
+.ui .mas-fila button.activo:hover { background: var(--primario); }
+.tarjeta-lugar { --tc: var(--primario); }
+.tarjeta-lugar h3 { margin-top: 0; padding-right: 26px; }
+.tarjeta-lugar .lugar-vecinas { justify-content: space-between; margin-top: 8px; }
+.ui .tarjeta-lugar button:disabled { opacity: .35; cursor: default; }
+.dia-noche { gap: 12px; letter-spacing: 0; }
+.dia-noche svg { flex: none; }
+.dia-noche b { font-size: 13px; font-weight: 500; min-width: 44px; text-align: right; }
+.comparador.dia-noche input { height: 22px; min-width: 60px; }
+.ui .dia-noche button { padding: 6px 12px; border: var(--borde); border-radius: 999px; font-size: 12px; }
+.ui .dia-noche button.activo { background: var(--primario); }
+@media (max-width: 640px), (max-height: 500px) {
+  .ui .lugares.mas { max-height: calc(100dvh - 300px); }
+  .tarjeta-lugar { padding: 14px 16px 12px; }
+  .tarjeta-lugar h3 { font-size: 22px; margin-bottom: 4px; }
+  .tarjeta-lugar .tarjeta-beneficio { font-size: 13px; margin-bottom: 8px; }
+  .tarjeta-lugar .fuentes-mapa { display: none; }
+  .ui .mas-fila button { min-height: 38px; }
+}

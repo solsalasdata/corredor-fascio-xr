@@ -1,11 +1,14 @@
 import * as THREE from 'three';
-import { useEffect, useMemo, useRef } from 'react';
+import { Suspense, useEffect, useMemo, useRef } from 'react';
 import { Environment } from '@react-three/drei';
 import { useThree } from '@react-three/fiber';
 import { T } from '../../config/trazado';
 import { muestraActual, muestraPropuesta, useEscena } from '../../store/useEscena';
 import { CieloNublado } from './CieloNublado';
+import { cieloNoche } from './cieloNoche';
+import { CieloMezcla } from './CieloMezcla';
 import { aplicarHorario } from '../util/materiales';
+import { enHorarioFijo, segunMomento, tramoDe } from '../util/momento';
 import { HDRI } from '../util/fuentes';
 import { decodificarSinXR } from '../util/gainmapSinXR';
 
@@ -19,6 +22,22 @@ const PRESETS = {
   noche: { env: 0.55, fondo: 0.9, niebla: '#0a1526', sol: [60, 70, -40], intensidadSol: 0.22, colorSol: '#9db6ff', spot: 70, sodio: 0 },
 } as const;
 
+type Preset = { env: number; fondo: number; niebla: string; sol: [number, number, number]; intensidadSol: number; colorSol: string; spot: number; sodio: number };
+
+/** Iluminación de un punto cualquiera del deslizador: mezcla los horarios vecinos. */
+function presetEn(t: number): Preset {
+  const { a, b, k } = tramoDe(t), A = PRESETS[a as 'dia'] as Preset, B = PRESETS[b as 'dia'] as Preset;
+  const n = (c: 'env' | 'fondo' | 'spot' | 'sodio') => A[c] + (B[c] - A[c]) * k;
+  const color = (x: string, y: string, q: number) => `#${new THREE.Color(x).lerp(new THREE.Color(y), q).getHexString()}`;
+  const base = { env: n('env'), fondo: n('fondo'), spot: n('spot'), sodio: n('sodio'), niebla: color(A.niebla, B.niebla, k) };
+  if (b === 'noche') {
+    // el sol se apaga en el horizonte y después sale la luna: no cruza el cielo de un lado al otro
+    const luna = k > 0.55, q = luna ? B : A;
+    return { ...base, sol: q.sol, colorSol: q.colorSol, intensidadSol: q.intensidadSol * (luna ? (k - 0.55) / 0.45 : 1 - k / 0.55) };
+  }
+  return { ...base, sol: A.sol.map((v, i) => v + (B.sol[i] - v) * k) as Preset['sol'], colorSol: color(A.colorSol, B.colorSol, k), intensidadSol: A.intensidadSol + (B.intensidadSol - A.intensidadSol) * k };
+}
+
 /** Foco de luminaria (apunta hacia abajo, sin sombras) para el Modo Noche. */
 function Foco({ p, color, intensidad = 260, angulo = 1.05 }: { p: [number, number, number]; color: string; intensidad?: number; angulo?: number }) {
   const luz = useMemo(() => {
@@ -26,7 +45,8 @@ function Foco({ p, color, intensidad = 260, angulo = 1.05 }: { p: [number, numbe
     l.target.position.set(0, -10, 0);
     l.add(l.target);
     return l;
-  }, [color, intensidad, angulo]);
+  }, [color, angulo]); // eslint-disable-line react-hooks/exhaustive-deps
+  useEffect(() => { luz.intensity = intensidad; }, [luz, intensidad]);
   return <primitive object={luz} position={p} />;
 }
 
@@ -40,14 +60,21 @@ export function Entorno() {
   const sol = useRef<THREE.DirectionalLight>(null);
   const gl = useThree((s) => s.gl);
   const extensiones = useMemo(() => decodificarSinXR(gl), [gl]);
-  const pr = PRESETS[horario];
-  useEffect(() => aplicarHorario(horario), [horario]);
+  const momento = useEscena((s) => s.momento);
+  const mezcla = horario !== 'nublado' && !enXR && !enHorarioFijo(momento);
+  const pr = useMemo(() => (mezcla ? presetEn(momento) : PRESETS[horario] as unknown as Preset), [mezcla, momento, horario]);
+  const farolas = mezcla ? segunMomento(momento, 0, 0, 0, 1) : 1;
+  useEffect(() => aplicarHorario(horario, momento), [horario, momento]);
   useEffect(() => {
     const l = sol.current;
     if (!l) return;
     l.target.position.set(0, 0, 4);
     l.target.updateMatrixWorld();
   }, []);
+  const fondo = !vistaTecnica && !enAR;
+  const cieloFijo = horario === 'nublado' ? null : horario === 'noche'
+    ? <Environment key="noche" map={cieloNoche()} background={fondo} environmentIntensity={PRESETS.noche.env} backgroundIntensity={PRESETS.noche.fondo} />
+    : <Environment key={horario} files={HDRI[horario]} extensions={extensiones} background={fondo} environmentIntensity={PRESETS[horario].env} backgroundIntensity={PRESETS[horario].fondo} />;
   const prop = muestraPropuesta(estado), act = muestraActual(estado);
   return (
     <>
@@ -60,9 +87,12 @@ export function Entorno() {
           {!vistaTecnica && !enAR && <CieloNublado />}
         </>
       ) : (
-        <Environment key={horario} files={HDRI[horario]} extensions={extensiones} background={!vistaTecnica && !enAR} environmentIntensity={pr.env} backgroundIntensity={pr.fondo} />
+        // mientras bajan los cielos vecinos (la primera vez que se mueve el deslizador) queda el del horario más cercano
+        <Suspense fallback={cieloFijo}>
+          {mezcla ? <CieloMezcla momento={momento} luz={pr.env} fondo={pr.fondo} visible={fondo} /> : cieloFijo}
+        </Suspense>
       )}
-      {!enAR && <fogExp2 attach="fog" args={[pr.niebla, horario === 'noche' ? 0.00035 : horario === 'nublado' ? 0.0002 : 0.00011]} />}
+      {!enAR && <fogExp2 attach="fog" args={[pr.niebla, horario === 'nublado' ? 0.0002 : segunMomento(momento, 0.00011, 0.00011, 0.00011, 0.00035)]} />}
       <directionalLight
         ref={sol}
         position={pr.sol}
@@ -88,11 +118,11 @@ export function Entorno() {
       {/* En los lentes no van: cada foco se calcula en cada píxel, dos veces. La noche queda con el cielo y las luminarias encendidas. */}
       {horario === 'noche' && !enXR && (
         <>
-          {[-85, -45, 12, 55].map((x) => <Foco key={'n' + x} p={[x, 7.7, -8.1]} color="#ffb469" />)}
-          {prop && [-64, -28, 13, 40].map((x) => <Foco key={'p' + x} p={[x, 6.8, T.cordonPropuesta - 1]} color="#ffe9c8" />)}
-          {!prop && [-48, 12, 52].map((x) => <Foco key={'a' + x} p={[x, 7.7, 8.05]} color="#ffa24d" />)}
-          <Foco p={[-27.2, 5.8, -10]} color="#fff1dc" intensidad={200} />
-          <Foco p={[-10.4, 5.8, -18.5]} color="#fff1dc" intensidad={200} />
+          {[-85, -45, 12, 55].map((x) => <Foco key={'n' + x} p={[x, 7.7, -8.1]} color="#ffb469" intensidad={260 * farolas} />)}
+          {prop && [-64, -28, 13, 40].map((x) => <Foco key={'p' + x} p={[x, 6.8, T.cordonPropuesta - 1]} color="#ffe9c8" intensidad={260 * farolas} />)}
+          {!prop && [-48, 12, 52].map((x) => <Foco key={'a' + x} p={[x, 7.7, 8.05]} color="#ffa24d" intensidad={260 * farolas} />)}
+          <Foco p={[-27.2, 5.8, -10]} color="#fff1dc" intensidad={200 * farolas} />
+          <Foco p={[-10.4, 5.8, -18.5]} color="#fff1dc" intensidad={200 * farolas} />
         </>
       )}
     </>

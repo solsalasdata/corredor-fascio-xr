@@ -17,6 +17,7 @@ import { FovAdaptable, FOV_BASE } from './FovAdaptable';
 import { EstadoActual } from './estados/EstadoActual';
 import { PropuestaRemodelada } from './estados/PropuestaRemodelada';
 import { Hotspots } from './Hotspots';
+import { Lugares } from './Lugares';
 import { Guia } from './escena/Guia';
 import { Comparador } from './Comparador';
 import { VistaTecnica } from './VistaTecnica';
@@ -71,6 +72,7 @@ export function Escena() {
   const conLentes = useEscena((s) => s.conLentes || s.enXR);
   const sim = useEscena((s) => s.simVR && !s.enXR);
   // Passthrough simulado: la calle del Estado Actual hace de «mundo real» y la parada nueva se superpone.
+  const conLentesActivos = useEscena((s) => s.enXR);
   const simAR = useEscena((s) => s.simVR && s.simAR && !s.enXR);
   const reducida = useEscena((s) => s.calidadReducida && !s.modoRender && !s.enXR);
   // Calle real: el escaneo fotográfico reemplaza la calle modelada; la propuesta se monta encima
@@ -90,7 +92,7 @@ export function Escena() {
         gl.domElement.tabIndex = -1;
         gl.domElement.setAttribute('aria-label', 'Visor 3D. En modo peatón, caminá con WASD o las flechas.');
       }}
-      onPointerMissed={() => useEscena.getState().setHotspot(null)}
+      onPointerMissed={() => { const s = useEscena.getState(); s.setHotspot(null); s.setLugar(null); }}
       fallback={<a href="?view=comparar">Tu navegador no puede mostrar el visor. Ver antes y después.</a>}
     >
       <VigilarWebGL />
@@ -114,6 +116,7 @@ export function Escena() {
             {(conLentes || muestraPropuesta(estado)) && <PropuestaRemodelada />}
           </group>
           {!sim && !mesa && <Hotspots />}
+          {!sim && !conLentesActivos && !real && <Lugares />}
           {!mesa && <Guia />}
           {conLentes && !real && <FusionXR ar={ar} />}
           {!ar && <Comparador />}

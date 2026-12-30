@@ -6,6 +6,7 @@ import {
   texAsfalto, texHormigon, texPinturaVial, texHormigonPeinado, texLadrilloVisto, texMadera, texPanelSolar, texPiedraBola, texPodotactil, texVeredaNueva, texVeredaVieja,
 } from './texturas';
 import { conFoto } from './fotos';
+import { momentoDe, segunMomento } from './momento';
 import { materialCorteza, materialFollaje } from './arboles';
 
 /**
@@ -151,9 +152,12 @@ export function desregistrarExtra(g: Grupo, m: THREE.Material) {
 }
 const extras = (g: Grupo) => [...(extrasPorGrupo.get(g) ?? [])];
 
+/** Elige (o mezcla) el valor que corresponde al momento del día. */
+export type SegunHora = (dia: number, dorada: number, tarde: number, noche: number) => number;
 let horarioActual: Horario = propuestaConfig.escena.horarioInicial;
+let momentoActual = momentoDe(horarioActual);
 function aplicarHorarioSet(s: SetMateriales, h: Horario) {
-  const v = (dia: number, dorada: number, tarde: number, noche: number) => (h === 'noche' ? noche : h === 'tarde' ? tarde : h === 'dorada' ? dorada : dia);
+  const v: SegunHora = (...n) => segunMomento(momentoActual, ...n);
   s.ledCalido.emissiveIntensity = v(2.2, 3.6, 6, 9);
   s.ledSodio.emissiveIntensity = v(0.5, 1.2, 2.2, 6);
   s.faroBus.emissiveIntensity = v(0.25, 1.2, 4, 9); // de día las ópticas casi no brillan
@@ -163,17 +167,18 @@ function aplicarHorarioSet(s: SetMateriales, h: Horario) {
   s.ledVerde.emissiveIntensity = v(2, 2, 3, 4);
   s.conoLuz.visible = h === 'noche';
 }
-const oyentesHorario = new Set<(h: Horario) => void>();
+const oyentesHorario = new Set<(v: SegunHora) => void>();
 /** Materiales fuera del set (ópticas de vehículos, etc.) que cambian con el horario. */
-export function escucharHorario(cb: (h: Horario) => void) {
+export function escucharHorario(cb: (v: SegunHora) => void) {
   oyentesHorario.add(cb);
-  cb(horarioActual);
+  cb((...n) => segunMomento(momentoActual, ...n));
   return () => { oyentesHorario.delete(cb); };
 }
-export function aplicarHorario(h: Horario) {
+export function aplicarHorario(h: Horario, momento = momentoDe(h)) {
   horarioActual = h;
+  momentoActual = momento;
   sets.forEach((s) => aplicarHorarioSet(s, h));
-  oyentesHorario.forEach((cb) => cb(h));
+  oyentesHorario.forEach((cb) => cb((...n) => segunMomento(momento, ...n)));
 }
 
 /** Contexto React: los componentes toman los materiales de su grupo. */
