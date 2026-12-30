@@ -115,7 +115,8 @@ La suite usa Chromium y simula el rechazo de WebXR o la ausencia de WebGL. No ce
 |---|---|
 | Tipografía `public/fonts/` | [Inter](https://rsms.me/inter/), [SIL Open Font License 1.1](https://github.com/rsms/inter/blob/master/LICENSE.txt). |
 | Tipografía web de la landing | Instrument Serif, Outfit, JetBrains Mono y Plus Jakarta Sans desde [Google Fonts](https://fonts.google.com/), SIL Open Font License 1.1. |
-| Cielos `public/hdri/` | [Poly Haven](https://polyhaven.com/), [CC0](https://polyhaven.com/license). |
+| Cielos `public/hdri/` | [Poly Haven](https://polyhaven.com/), [CC0](https://polyhaven.com/license). El cielo nocturno se dibuja por código. |
+| Fotos 360 y portadas `public/render/`, `public/img/campana/portada*` | Renders propios del modelo; cielo de día de Poly Haven (kloofendal 48d partly cloudy puresky, CC0). |
 | Ciudad de alrededor `public/ciudad/` | © colaboradores de OpenStreetMap (ODbL), Overture Maps, Google y Microsoft Open Buildings, Copernicus Sentinel-2 y Terrain Tiles. Detalle y método en [LICENCIAS.md](public/ciudad/LICENCIAS.md). La atribución debe quedar visible. |
 | Renders, vistas comparativas, QR y maquetas GLB | Generados para este proyecto a partir de la escena o de los scripts del repositorio. |
 | Fotos comerciales `public/headsets/` | Wikimedia Commons: Quest 2, M. Prandstätter (CC BY 2.0); Quest 3S, WiiBoi (CC BY 4.0); PICO 4 Ultra, Kachi-lan, y Quest 3, Kyu3a (ambas CC BY-SA 4.0). Vive XR Elite: imagen oficial de HTC; verificá sus permisos antes de redistribuirla. La edición pública no incluye estas fotos. |

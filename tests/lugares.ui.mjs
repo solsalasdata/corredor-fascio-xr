@@ -67,7 +67,7 @@ test('elegir una casa muestra su ficha, pasa a la vecina y abre la foto 360° ce
   conPagina(`${base.campana}/?view=3d&intro=0`, { viewport: { width: 900, height: 600 } }, async (pagina) => {
     pagina.setDefaultTimeout(100000);
     await pagina.getByRole('button', { name: 'Lugares', exact: true }).click();
-    await pagina.getByRole('button', { name: '1042', exact: true }).click();
+    await pagina.getByRole('button', { name: 'Av. Fascio 1042' }).click();
     await pagina.getByRole('region', { name: 'Av. Fascio 1042' }).waitFor();
     await pagina.getByRole('button', { name: '1054 →' }).click();
     const ficha = pagina.getByRole('region', { name: 'Av. Fascio 1054' });

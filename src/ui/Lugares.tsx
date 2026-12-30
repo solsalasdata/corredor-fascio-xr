@@ -26,16 +26,14 @@ const CUADRAS = ([1000, 900] as const).map((n) => ({ cuadra: lugarPorId(`cuadra-
 
 /** Panel «Lugares»: la parada, el Ascensor, las dos cuadras y cada casa por su número. */
 export function PanelLugares({ onCerrar }: { onCerrar: () => void }) {
-  // en el celular el panel taparía la escena: se cierra al elegir
-  const alElegir = () => { if (matchMedia('(max-width: 900px), (max-height: 500px)').matches) onCerrar(); };
   return (
     <aside className="mas lugares" aria-label="Lugares de la avenida">
       <div className="micro">Volar hasta <button type="button" onClick={onCerrar} aria-label="Cerrar lugares">×</button></div>
-      <div className="mas-fila">{GENERALES.map((l) => <Boton key={l.id} lugar={l} onElegir={alElegir} />)}</div>
+      <div className="mas-fila">{GENERALES.map((l) => <Boton key={l.id} lugar={l} onElegir={onCerrar} />)}</div>
       {CUADRAS.map(({ cuadra, casas }) => (
         <div key={cuadra.id} className="lugares-cuadra">
-          <div className="mas-fila"><Boton lugar={cuadra} onElegir={alElegir} /></div>
-          <div className="mas-fila lugares-casas">{casas.map((c) => <Boton key={c.id} lugar={c} onElegir={alElegir} />)}</div>
+          <div className="mas-fila"><Boton lugar={cuadra} onElegir={onCerrar} /></div>
+          <div className="mas-fila lugares-casas">{casas.map((c) => <Boton key={c.id} lugar={c} onElegir={onCerrar} />)}</div>
         </div>
       ))}
       <p className="fuentes-mapa">También podés tocar la parada o una casa directamente en la escena.</p>
