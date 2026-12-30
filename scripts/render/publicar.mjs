@@ -15,8 +15,8 @@ const TABLA = [
   ['render-anden', 'render/render-anden', 82, false],
   ['render-parada', 'render/render-parada', 82, false],
   ...puntos.map((p) => [`360-${p}`, `render/360-${p}`, 74, true]),
-  ['360-parada-izq', 'render/parada-360-izq', 74, false],
-  ['360-parada-der', 'render/parada-360-der', 74, false],
+  ['360-parada_L', 'render/parada-360-izq', 74, false],
+  ['360-parada_R', 'render/parada-360-der', 74, false],
 ];
 for (const [carpeta, sufijo] of [[dia, ''], [noche, '-noche']]) {
   if (!carpeta) continue;
