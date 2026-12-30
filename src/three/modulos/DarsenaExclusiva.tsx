@@ -78,7 +78,7 @@ export function DarsenaExclusiva() {
     }
     return [mergeSimple(sep), mergeSimple(tac)];
   }, [carril]);
-  const leyendas = [-125, -100, -50, 30, 52, 80, 125, 150].filter((x) => !sobreCalle(x - 2, x + 2, 'norte') && (x < PLAZA_ASCENSOR.x0 - 2 || x > PLAZA_ASCENSOR.x1 + 2) && !CRUCES_FASCIO.some((c) => x + 2 > c.x0 && x - 2 < c.x1));
+  const leyendas = [-125, -93, -53, 30, 52, 88, 125, 158].filter((x) => !sobreCalle(x - 2, x + 2, 'norte') && (x < PLAZA_ASCENSOR.x0 - 2 || x > PLAZA_ASCENSOR.x1 + 2) && !CRUCES_FASCIO.some((c) => x + 2 > c.x0 && x - 2 < c.x1));
   return (
     <group name="darsena-exclusiva">
       {carril.map((r, i) => (
