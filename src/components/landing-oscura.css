@@ -138,3 +138,8 @@
   .lp-noche .lp-nav .lp-btn-chico, .lp-noche .lp-nav-clara .lp-btn-chico { white-space: nowrap; flex-shrink: 0; }
 }
 @media (max-width: 980px) { .lp-noche .lp-anclas { display: none; } }
+@media (max-width: 860px) {
+  .lp-noche .lp-stand .lp-hero-velo { background: linear-gradient(180deg, rgba(6,11,20,.62) 0%, rgba(6,11,20,.3) 45%, rgba(6,11,20,.12) 62%, rgba(6,11,20,.8) 100%); }
+  .lp-noche .lp-stand-texto { justify-content: flex-start; padding-top: 24px; }
+  .lp-noche .lp-stand .lp-meta > span { display: none; }
+}

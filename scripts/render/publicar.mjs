@@ -23,7 +23,9 @@ for (const [carpeta, sufijo] of [[dia, ''], [noche, '-noche']]) {
   for (const [de, a, quality, conNoche] of TABLA) {
     const origen = resolve(carpeta, `${de}.png`);
     if (!existsSync(origen) || (sufijo && !conNoche)) continue;
-    const { size } = await sharp(origen).webp({ quality, effort: 6, smartSubsample: true }).toFile(resolve(pub, `${a}${sufijo}.webp`));
+    const imagen = sharp(origen);
+    if (sufijo && de.startsWith('portada')) imagen.linear(1.45, 3); // detrás del título la noche se veía demasiado cerrada
+    const { size } = await imagen.webp({ quality, effort: 6, smartSubsample: true }).toFile(resolve(pub, `${a}${sufijo}.webp`));
     console.log(`✓ ${a}${sufijo}.webp · ${Math.round(size / 1024)} KB`);
   }
 }
