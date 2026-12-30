@@ -121,11 +121,18 @@ for m in bpy.data.materials:
         trasl = nodo(arbol, 'ShaderNodeBsdfTranslucent', -200, 300)
         # las copas de la web son oscuras para su luz ambiente; con trazado de rayos el interior quedaba negro
         claras = nodo(arbol, 'ShaderNodeHueSaturation', -400, 300)
-        claras.inputs['Value'].default_value = 1.55
+        claras.inputs['Value'].default_value = 1.25
         claras.inputs['Saturation'].default_value = 0.85
-        arbol.links.new(bsdf.inputs['Base Color'].links[0].from_socket, claras.inputs['Color'])
+        levanta = nodo(arbol, 'ShaderNodeGamma', -550, 300)  # aclara lo más oscuro sin quemar las puntas
+        levanta.inputs['Gamma'].default_value = 0.72
+        arbol.links.new(bsdf.inputs['Base Color'].links[0].from_socket, levanta.inputs['Color'])
+        arbol.links.new(levanta.outputs['Color'], claras.inputs['Color'])
         arbol.links.new(claras.outputs['Color'], bsdf.inputs['Base Color'])
         arbol.links.new(claras.outputs['Color'], trasl.inputs['Color'])
+        # la web usa las normales de la copa entera; en Cycles contradicen a la hoja y la dejaban negra: va la propia de cada hoja
+        cara = nodo(arbol, 'ShaderNodeNewGeometry', -600, 500)
+        arbol.links.new(cara.outputs['True Normal'], bsdf.inputs['Normal'])
+        arbol.links.new(cara.outputs['True Normal'], trasl.inputs['Normal'])
         mezcla = nodo(arbol, 'ShaderNodeMixShader', 150, 200)
         mezcla.inputs['Fac'].default_value = 0.45
         arbol.links.new(bsdf.outputs['BSDF'], mezcla.inputs[1])
@@ -135,7 +142,12 @@ for m in bpy.data.materials:
         if alfa is not None:
             transp = nodo(arbol, 'ShaderNodeBsdfTransparent', 150, 400)
             final = nodo(arbol, 'ShaderNodeMixShader', 350, 300)
-            arbol.links.new(alfa, final.inputs['Fac'])
+            # recorte neto, como en la web: los bordes a medias (negros en la textura) se sumaban capa sobre capa
+            corte = nodo(arbol, 'ShaderNodeMath', 150, 550)
+            corte.operation = 'GREATER_THAN'
+            corte.inputs[1].default_value = 0.42
+            arbol.links.new(alfa, corte.inputs[0])
+            arbol.links.new(corte.outputs['Value'], final.inputs['Fac'])
             arbol.links.new(transp.outputs['BSDF'], final.inputs[1])
             arbol.links.new(mezcla.outputs['Shader'], final.inputs[2])
             arbol.links.new(final.outputs['Shader'], salida_m.inputs['Surface'])
