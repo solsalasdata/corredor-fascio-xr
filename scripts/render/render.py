@@ -11,9 +11,12 @@ Uso (con Blender instalado como módulo de Python, `pip install bpy`):
 `fov` es el campo vertical en grados (igual que la cámara de three.js).
 Con `"estereo": true` un panorama sale en dos imágenes (`nombre_L.png` y `nombre_R.png`, una por ojo) para verlo con
 profundidad en los anteojos.
+Variables: `EXPO` (exposición), `CIELO_HDR` (foto de cielo opcional), `SOL` (dirección del sol en coordenadas de la escena web) y `NOCHE=1` (cielo nocturno, luna y
+farolas encendidas; usar una escena exportada con horario `noche`).
 """
 import json
 import math
+import os
 import sys
 
 import bpy
@@ -25,6 +28,7 @@ muestras = int(sys.argv[4]) if len(sys.argv) > 4 else 96
 bpy.ops.wm.read_factory_settings(use_empty=True)
 bpy.ops.import_scene.gltf(filepath=glb)
 escena = bpy.context.scene
+NOCHE = os.environ.get('NOCHE') == '1'
 
 
 def tb(p):
@@ -115,9 +119,22 @@ for m in bpy.data.materials:
     if nombre.startswith('follaje'):
         # hojas translúcidas: a contraluz se ven verde claro, como en los renders de arquitectura
         trasl = nodo(arbol, 'ShaderNodeBsdfTranslucent', -200, 300)
-        arbol.links.new(bsdf.inputs['Base Color'].links[0].from_socket, trasl.inputs['Color'])
+        # las copas de la web son oscuras para su luz ambiente; con trazado de rayos el interior quedaba negro
+        claras = nodo(arbol, 'ShaderNodeHueSaturation', -400, 300)
+        claras.inputs['Value'].default_value = 1.25
+        claras.inputs['Saturation'].default_value = 0.85
+        levanta = nodo(arbol, 'ShaderNodeGamma', -550, 300)  # aclara lo más oscuro sin quemar las puntas
+        levanta.inputs['Gamma'].default_value = 0.72
+        arbol.links.new(bsdf.inputs['Base Color'].links[0].from_socket, levanta.inputs['Color'])
+        arbol.links.new(levanta.outputs['Color'], claras.inputs['Color'])
+        arbol.links.new(claras.outputs['Color'], bsdf.inputs['Base Color'])
+        arbol.links.new(claras.outputs['Color'], trasl.inputs['Color'])
+        # la web usa las normales de la copa entera; en Cycles contradicen a la hoja y la dejaban negra: va la propia de cada hoja
+        cara = nodo(arbol, 'ShaderNodeNewGeometry', -600, 500)
+        arbol.links.new(cara.outputs['True Normal'], bsdf.inputs['Normal'])
+        arbol.links.new(cara.outputs['True Normal'], trasl.inputs['Normal'])
         mezcla = nodo(arbol, 'ShaderNodeMixShader', 150, 200)
-        mezcla.inputs['Fac'].default_value = 0.35
+        mezcla.inputs['Fac'].default_value = 0.45
         arbol.links.new(bsdf.outputs['BSDF'], mezcla.inputs[1])
         arbol.links.new(trasl.outputs['BSDF'], mezcla.inputs[2])
         # transparencia del recorte: se mantiene con un Mix con Transparent
@@ -125,7 +142,12 @@ for m in bpy.data.materials:
         if alfa is not None:
             transp = nodo(arbol, 'ShaderNodeBsdfTransparent', 150, 400)
             final = nodo(arbol, 'ShaderNodeMixShader', 350, 300)
-            arbol.links.new(alfa, final.inputs['Fac'])
+            # recorte neto, como en la web: los bordes a medias (negros en la textura) se sumaban capa sobre capa
+            corte = nodo(arbol, 'ShaderNodeMath', 150, 550)
+            corte.operation = 'GREATER_THAN'
+            corte.inputs[1].default_value = 0.42
+            arbol.links.new(alfa, corte.inputs[0])
+            arbol.links.new(corte.outputs['Value'], final.inputs['Fac'])
             arbol.links.new(transp.outputs['BSDF'], final.inputs[1])
             arbol.links.new(mezcla.outputs['Shader'], final.inputs[2])
             arbol.links.new(final.outputs['Shader'], salida_m.inputs['Surface'])
@@ -133,7 +155,7 @@ for m in bpy.data.materials:
             arbol.links.new(mezcla.outputs['Shader'], salida_m.inputs['Surface'])
         bsdf.inputs['Roughness'].default_value = 0.55
         if 'Specular IOR Level' in bsdf.inputs:
-            bsdf.inputs['Specular IOR Level'].default_value = 0.35
+            bsdf.inputs['Specular IOR Level'].default_value = 0.0  # las hojas de canto se veían blancas
     if nombre in ('vidrio', 'paradaVidrio') or (bsdf.inputs.get('Transmission Weight') and bsdf.inputs['Transmission Weight'].default_value > 0.5):
         bsdf.inputs['Roughness'].default_value = 0.02
         bsdf.inputs['IOR'].default_value = 1.5
@@ -154,8 +176,8 @@ for tipo in ('MULTIPLE_SCATTERING', 'NISHITA', 'HOSEK_WILKIE'):
         break
     except TypeError:
         continue
-# Mañana de diciembre en Jujuy (lat. −24°): el sol sale al ESE y a media mañana ilumina el frente de la parada.
-dir_sol = tb(json.loads(__import__('os').environ.get('SOL', '[60, 45, 25]'))).normalized()
+# El mismo sol que el horario «Día» de la web: alto y del noroeste, ilumina los frentes de la vereda sur.
+dir_sol = tb(json.loads(os.environ.get('SOL', '[-28, 60, -38]'))).normalized()
 elev = math.asin(dir_sol.z)
 azim = math.atan2(dir_sol.y, dir_sol.x)
 if hasattr(cielo, 'sun_elevation'):
@@ -168,16 +190,73 @@ if hasattr(cielo, 'sun_elevation'):
         for k, v in (('aerosol_density', 0.7), ('dust_density', 0.7), ('altitude', 1250)):  # San Salvador de Jujuy
             if hasattr(cielo, k):
                 setattr(cielo, k, v)
-wn.links.new(cielo.outputs['Color'], fondo.inputs['Color'])
-fondo.inputs['Strength'].default_value = 0.5
+# Menos saturado que el cielo teórico: si no, las sombras del asfalto y la vereda salían celestes.
+matiz = wn.nodes.new('ShaderNodeHueSaturation')
+matiz.inputs['Saturation'].default_value = 0.6
+wn.links.new(cielo.outputs['Color'], matiz.inputs['Color'])
+rayo = wn.nodes.new('ShaderNodeLightPath')
+visto = wn.nodes.new('ShaderNodeMix')  # el cielo que se ve a cámara conserva su azul
+visto.data_type = 'RGBA'
+wn.links.new(rayo.outputs['Is Camera Ray'], visto.inputs[0])
+wn.links.new(matiz.outputs['Color'], visto.inputs[6])
+wn.links.new(cielo.outputs['Color'], visto.inputs[7])
+wn.links.new(visto.outputs[2], fondo.inputs['Color'])
+if os.environ.get('CIELO_HDR') and not NOCHE:
+    # Cielo fotográfico con nubes (Poly Haven, CC0): solo para lo que ve la cámara y los reflejos; la luz sigue siendo la física.
+    foto = wn.nodes.new('ShaderNodeTexEnvironment')
+    foto.image = bpy.data.images.load(os.path.abspath(os.environ['CIELO_HDR']))
+    giro = wn.nodes.new('ShaderNodeMapping')
+    eje = wn.nodes.new('ShaderNodeTexCoord')
+    giro.inputs['Rotation'].default_value[2] = math.radians(float(os.environ.get('CIELO_GIRO', '-166')))
+    wn.links.new(eje.outputs['Generated'], giro.inputs['Vector'])
+    wn.links.new(giro.outputs['Vector'], foto.inputs['Vector'])
+    brillo = wn.nodes.new('ShaderNodeMix')
+    brillo.data_type, brillo.blend_type = 'RGBA', 'MULTIPLY'
+    brillo.inputs[0].default_value = 1
+    k = float(os.environ.get('CIELO_BRILLO', '4.2'))
+    brillo.inputs[7].default_value = (k, k, k, 1)
+    wn.links.new(foto.outputs['Color'], brillo.inputs[6])
+    wn.links.new(brillo.outputs[2], visto.inputs[7])
+    ambos = wn.nodes.new('ShaderNodeMath')
+    ambos.operation = 'MAXIMUM'
+    wn.links.new(rayo.outputs['Is Camera Ray'], ambos.inputs[0])
+    wn.links.new(rayo.outputs['Is Glossy Ray'], ambos.inputs[1])
+    wn.links.new(ambos.outputs['Value'], visto.inputs[0])
+fondo.inputs['Strength'].default_value = float(os.environ.get('CIELO', '0.38'))
 
 sol_datos = bpy.data.lights.new('Sol', 'SUN')
-sol_datos.energy = 4.2
+sol_datos.energy = float(os.environ.get('FUERZA_SOL', '5.2'))
 sol_datos.angle = math.radians(0.6)
 sol_datos.color = (1.0, 0.96, 0.9)
 sol = bpy.data.objects.new('Sol', sol_datos)
 escena.collection.objects.link(sol)
 sol.rotation_euler = (-dir_sol).to_track_quat('-Z', 'Y').to_euler()
+
+if NOCHE:
+    # Cielo azul profundo (no negro), luna tenue y un foco cálido por farola: las mismas posiciones que el Modo Noche de la web.
+    wn.links.remove(fondo.inputs['Color'].links[0])
+    coord = wn.nodes.new('ShaderNodeTexCoord')
+    ejes = wn.nodes.new('ShaderNodeSeparateXYZ')
+    rampa = wn.nodes.new('ShaderNodeValToRGB')
+    wn.links.new(coord.outputs['Generated'], ejes.inputs['Vector'])
+    wn.links.new(ejes.outputs['Z'], rampa.inputs['Fac'])
+    rampa.color_ramp.elements[0].color = (0.075, 0.062, 0.075, 1)  # resplandor de la ciudad en el horizonte
+    rampa.color_ramp.elements[1].color = (0.006, 0.013, 0.04, 1)
+    medio = rampa.color_ramp.elements.new(0.22)
+    medio.color = (0.02, 0.036, 0.085, 1)
+    wn.links.new(rampa.outputs['Color'], fondo.inputs['Color'])
+    fondo.inputs['Strength'].default_value = 0.9
+    sol_datos.energy = 0.16
+    sol_datos.color = (0.62, 0.72, 1.0)
+    farolas = [(x, 7.6, -8.1, (1.0, 0.68, 0.38)) for x in (-125, -85, -45, 12, 55, 90, 135)]
+    farolas += [(x, 6.7, 8.0, (1.0, 0.86, 0.66)) for x in (-132, -112, -88, -64, -46, -28, 13, 24, 40, 62, 74, 96, 124)]
+    farolas += [(-27.2, 5.8, -10, (1.0, 0.92, 0.8)), (-10.4, 5.8, -18.5, (1.0, 0.92, 0.8))]
+    for x, y, z, color in farolas:
+        d = bpy.data.lights.new('Farola', 'SPOT')
+        d.energy, d.color, d.spot_size, d.spot_blend, d.shadow_soft_size = 2600, color, 2.3, 0.8, 0.12
+        o = bpy.data.objects.new('Farola', d)
+        o.location = tb((x, y, z))
+        escena.collection.objects.link(o)
 
 # ── Cycles ──
 escena.render.engine = 'CYCLES'
@@ -196,7 +275,7 @@ cy.caustics_reflective = False
 cy.caustics_refractive = False
 cy.blur_glossy = 1.0
 escena.view_settings.view_transform = 'AgX'
-escena.view_settings.exposure = float(__import__('os').environ.get('EXPO', '-1.0'))
+escena.view_settings.exposure = float(os.environ.get('EXPO', '-1.0'))
 try:
     escena.view_settings.look = 'AgX - Medium High Contrast'
 except TypeError:
@@ -243,7 +322,7 @@ for t in tomas:
         direccion = tb(t['mira']) - cam.location
         cam.rotation_euler = direccion.to_track_quat('-Z', 'Y').to_euler()
     cam_datos.clip_start = 0.05
-    cam_datos.clip_end = 2000
+    cam_datos.clip_end = 30000  # la ciudad y los cerros llegan a unos 25 km
     escena.render.filepath = f"{salida}/{t['nombre']}.png"
     bpy.ops.render.render(write_still=True)
     print('✓', t['nombre'], flush=True)

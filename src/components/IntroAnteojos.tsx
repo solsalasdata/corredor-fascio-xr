@@ -36,8 +36,6 @@ const MOVIL: { img: Img; puntos: Punto[] } = {
   ],
 };
 
-/** Misma condición que el <source> de la portada en LandingCampana: celular o pantalla vertical (tableta). */
-export const MEDIA_VERTICAL = '(max-width: 700px), (max-aspect-ratio: 4/5)';
 const esVertical = (W: number, H: number) => W <= 700 || W / H <= 0.8;
 
 export function debeMostrarse(): boolean {

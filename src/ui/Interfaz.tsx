@@ -8,6 +8,7 @@ import { solicitarXR, useSolicitudXR, xrListo } from '../three/xr/xrStore';
 import { esTelefono } from '../three/util/dispositivo';
 import './interfaz.css';
 import { Minimapa } from './Minimapa';
+import { DiaNoche, PanelLugares, TarjetaLugar } from './Lugares';
 import { ignorarAtajo } from './atajos';
 import { hayEscaneo } from '../three/escaneo/escaneo';
 import { CALLES, NOMBRE_AVENIDA, RECORRIDO_PEATON, T } from '../config/trazado';
@@ -228,12 +229,16 @@ function CompartirVista({ url }: { url: string }) {
 }
 
 /** Interfaz HTML superpuesta (web y tablet). */
-export function Interfaz({ onVolver, onEnfocarVisor }: { onVolver?: () => void; onEnfocarVisor: () => void }) {
+export function Interfaz({ onVolver, onEnfocarVisor, onFoto360 }: { onVolver?: () => void; onFoto360?: (toma: string) => void; onEnfocarVisor: () => void }) {
   const s = useEscena();
   const [vrDisponible, setVrDisponible] = useState(false);
   const [arDisponible, setArDisponible] = useState(false);
   const [mas, setMas] = useState(false);
   const [planta, setPlanta] = useState(false);
+  const [lugares, setLugares] = useState(false);
+  // Al elegir un lugar (en el panel o tocándolo en la escena) su ficha ocupa el sitio del panel.
+  useEffect(() => useEscena.subscribe((e, antes) => { if (e.lugar && e.lugar !== antes.lugar) setLugares(false); }), []);
+  const [hora, setHora] = useState(false);
   const solicitud = useSolicitudXR((st) => st.solicitud);
   const urlVista = mas && s.waypoint ? new URL(enlaceVista(s.waypoint.id), window.location.href).href : null;
 
@@ -255,7 +260,7 @@ export function Interfaz({ onVolver, onEnfocarVisor }: { onVolver?: () => void; 
       if (e.code === 'Space') { e.preventDefault(); st.alternarEstado(); }
       if (/^Digit[1-4]$/.test(e.code)) st.irAWaypoint(C.waypoints[Number(e.code.slice(5)) - 1].id, true);
       if (e.code === 'KeyC') st.setEstado('comparar');
-      if (e.code === 'Escape') { st.setHotspot(null); if (st.simVR) st.setSimVR(false); }
+      if (e.code === 'Escape') { st.setHotspot(null); st.setLugar(null); if (st.simVR) st.setSimVR(false); }
       if (e.code === 'KeyH') st.setModoRender(!st.modoRender);
       if (e.code === 'KeyV') st.setVehiculos(!st.vehiculos);
       if (e.code === 'KeyN') st.setHorario(st.horario === 'noche' ? propuestaConfig.escena.horarioInicial : 'noche');
@@ -410,6 +415,7 @@ export function Interfaz({ onVolver, onEnfocarVisor }: { onVolver?: () => void; 
             <span>Propuesta</span>
           </div>
         )}
+        {hora && <DiaNoche />}
         <AvisoEscaneo />
         <nav className="dock">
           {C.waypoints.map((w, i) => (
@@ -420,21 +426,19 @@ export function Interfaz({ onVolver, onEnfocarVisor }: { onVolver?: () => void; 
           <i className="sep" />
           <button className={`caminar ${s.modoNav === 'peaton' ? 'activo' : ''}`} onClick={() => s.setModoNav(s.modoNav === 'peaton' ? 'orbital' : 'peaton')} aria-pressed={s.modoNav === 'peaton'} title="Recorrer la avenida a pie, a la altura de una persona">Caminar</button>
           {hayEscaneo() && <button className={s.calleReal ? 'activo' : ''} onClick={() => s.setCalleReal(!s.calleReal)} aria-pressed={s.calleReal} title="Escaneo fotográfico de la avenida con la propuesta montada encima">Calle real</button>}
-          <button className={planta ? 'activo' : ''} onClick={() => setPlanta(!planta)}>Planta CAD</button>
-          <button className={s.vehiculos ? 'activo' : ''} onClick={() => s.setVehiculos(!s.vehiculos)} aria-pressed={s.vehiculos} title="Mostrar u ocultar colectivos y autos (tecla V)"><IconoBus /><span>Vehículos</span></button>
-          <div className="dia solo-escritorio">
-            <button className={s.horario === 'nublado' ? 'activo' : ''} onClick={() => s.setHorario('nublado')} title="Cielo cubierto, como el video de relevamiento">Nublado</button>
-            <button className={s.horario === 'dia' ? 'activo' : ''} onClick={() => s.setHorario('dia')}>Sol</button>
-            <button className={s.horario === 'dorada' ? 'activo' : ''} onClick={() => s.setHorario('dorada')}>Hora dorada</button>
-            <button className={s.horario === 'noche' ? 'activo' : ''} onClick={() => s.setHorario('noche')}>Noche</button>
-          </div>
-          <button className={`puntos ${mas ? 'activo' : ''}`} onClick={() => setMas(!mas)} aria-label="Más opciones" title="Navegación y módulos">⋯</button>
+          <button className={lugares ? 'activo' : ''} onClick={() => { setLugares(!lugares); setMas(false); setPlanta(false); }} aria-expanded={lugares} title="Elegir la parada, una cuadra o una casa">Lugares</button>
+          <button className={hora ? 'activo' : ''} onClick={() => setHora(!hora)} aria-expanded={hora} title="Mover la hora, de pleno día a la noche">Día y noche</button>
+          <button className={planta ? 'activo' : ''} onClick={() => { setPlanta(!planta); setLugares(false); }}>Planta CAD</button>
+          <button className={`solo-escritorio ${s.vehiculos ? 'activo' : ''}`} onClick={() => s.setVehiculos(!s.vehiculos)} aria-pressed={s.vehiculos} title="Mostrar u ocultar colectivos y autos (tecla V)" aria-label="Vehículos"><IconoBus /></button>
+          <button className={`puntos ${mas ? 'activo' : ''}`} onClick={() => { setMas(!mas); setLugares(false); }} aria-label="Más opciones" title="Navegación y módulos">⋯</button>
         </nav>
       </div>
 
       {s.modoNav === 'peaton' && <Joystick />}
-      {s.modoNav === 'peaton' && !s.simVR && !mas && !planta && <BarraRecorrido />}
+      {s.modoNav === 'peaton' && !s.simVR && !mas && !planta && !lugares && !s.lugar && <BarraRecorrido />}
       <TarjetaHotspot />
+      {!mas && !planta && !lugares && <TarjetaLugar onFoto360={onFoto360} />}
+      {lugares && <PanelLugares onCerrar={() => setLugares(false)} />}
     </div>
   );
 }

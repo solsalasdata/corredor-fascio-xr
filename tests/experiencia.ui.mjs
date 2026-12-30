@@ -43,7 +43,7 @@ test('la portada comercial carga los ángulos alternativos al elegirlos', { time
     const ascensor = pagina.getByRole('tab', { name: /Ascensor Urbano/ });
     await activa.waitFor();
     assert.equal(await marco.locator('img[src]').count(), 1);
-    const fondos = pagina.locator('.lp-hero-fondo[src]');
+    const fondos = pagina.locator('.pdn img[src]');
     assert.equal(await fondos.count(), 1);
     assert.equal(await fondos.getAttribute('fetchpriority'), 'high');
     const galeria = pagina.locator('.lp-gal-grilla');

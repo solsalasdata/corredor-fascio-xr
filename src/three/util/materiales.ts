@@ -6,6 +6,7 @@ import {
   texAsfalto, texHormigon, texPinturaVial, texHormigonPeinado, texLadrilloVisto, texMadera, texPanelSolar, texPiedraBola, texPodotactil, texVeredaNueva, texVeredaVieja,
 } from './texturas';
 import { conFoto } from './fotos';
+import { momentoDe, segunMomento } from './momento';
 import { materialCorteza, materialFollaje } from './arboles';
 
 /**
@@ -37,6 +38,18 @@ function crearTexturas() {
   };
 }
 const tex = () => (texCache ??= crearTexturas());
+
+/** Haz de las farolas: más denso junto a la lámpara y desvanecido en el borde y hacia el suelo (sin contorno de triángulo). */
+export function hazDeLuz(color: string) {
+  const m = new THREE.MeshBasicMaterial({ color, transparent: true, opacity: 0.06, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide, fog: false, toneMapped: false, visible: false });
+  m.onBeforeCompile = (sh) => {
+    sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 vHazN, vHazP; varying float vHazY;')
+      .replace('#include <project_vertex>', '#include <project_vertex>\nvHazN = normalMatrix * normal; vHazP = mvPosition.xyz; vHazY = uv.y;');
+    sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec3 vHazN, vHazP; varying float vHazY;')
+      .replace('#include <opaque_fragment>', 'float cara = abs(dot(normalize(vHazN), normalize(vHazP)));\ndiffuseColor.a *= cara * cara * vHazY * vHazY;\n#include <opaque_fragment>');
+  };
+  return m;
+}
 
 function crearSet() {
   const t = tex();
@@ -82,7 +95,7 @@ function crearSet() {
     botonSOS: std({ color: '#5a0d0f', emissive: P.alerta, emissiveIntensity: 2.2, roughness: 0.35 }),
     ledCeleste: std({ color: '#d9f1ff', emissive: '#4fc3ff', emissiveIntensity: 1.5, roughness: 0.4 }),
     /** Cono de luz de luminarias y faros: solo visible en Modo Noche. */
-    conoLuz: new THREE.MeshBasicMaterial({ color: '#ffdfae', transparent: true, opacity: 0.028, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide, fog: false, toneMapped: false, visible: false }),
+    conoLuz: hazDeLuz('#ffdfae'),
     faroBus: std({ color: '#d4dade', metalness: 0.3, roughness: 0.12, emissive: '#fff4d0', emissiveIntensity: 1.5 }),
     stopBus: std({ color: '#400', emissive: '#ff2a1a', emissiveIntensity: 1.2 }),
     plasticoGris: std({ color: '#5d646b', roughness: 0.55 }),
@@ -151,9 +164,12 @@ export function desregistrarExtra(g: Grupo, m: THREE.Material) {
 }
 const extras = (g: Grupo) => [...(extrasPorGrupo.get(g) ?? [])];
 
+/** Elige (o mezcla) el valor que corresponde al momento del día. */
+export type SegunHora = (dia: number, dorada: number, tarde: number, noche: number) => number;
 let horarioActual: Horario = propuestaConfig.escena.horarioInicial;
+let momentoActual = momentoDe(horarioActual);
 function aplicarHorarioSet(s: SetMateriales, h: Horario) {
-  const v = (dia: number, dorada: number, tarde: number, noche: number) => (h === 'noche' ? noche : h === 'tarde' ? tarde : h === 'dorada' ? dorada : dia);
+  const v: SegunHora = (...n) => segunMomento(momentoActual, ...n);
   s.ledCalido.emissiveIntensity = v(2.2, 3.6, 6, 9);
   s.ledSodio.emissiveIntensity = v(0.5, 1.2, 2.2, 6);
   s.faroBus.emissiveIntensity = v(0.25, 1.2, 4, 9); // de día las ópticas casi no brillan
@@ -163,17 +179,18 @@ function aplicarHorarioSet(s: SetMateriales, h: Horario) {
   s.ledVerde.emissiveIntensity = v(2, 2, 3, 4);
   s.conoLuz.visible = h === 'noche';
 }
-const oyentesHorario = new Set<(h: Horario) => void>();
+const oyentesHorario = new Set<(v: SegunHora) => void>();
 /** Materiales fuera del set (ópticas de vehículos, etc.) que cambian con el horario. */
-export function escucharHorario(cb: (h: Horario) => void) {
+export function escucharHorario(cb: (v: SegunHora) => void) {
   oyentesHorario.add(cb);
-  cb(horarioActual);
+  cb((...n) => segunMomento(momentoActual, ...n));
   return () => { oyentesHorario.delete(cb); };
 }
-export function aplicarHorario(h: Horario) {
+export function aplicarHorario(h: Horario, momento = momentoDe(h)) {
   horarioActual = h;
+  momentoActual = momento;
   sets.forEach((s) => aplicarHorarioSet(s, h));
-  oyentesHorario.forEach((cb) => cb(h));
+  oyentesHorario.forEach((cb) => cb((...n) => segunMomento(momento, ...n)));
 }
 
 /** Contexto React: los componentes toman los materiales de su grupo. */

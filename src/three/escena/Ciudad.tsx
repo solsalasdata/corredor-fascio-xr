@@ -2,6 +2,7 @@ import * as THREE from 'three';
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { useEscena } from '../../store/useEscena';
 import { aleatorio } from '../util/geometria';
+import { segunMomento } from '../util/momento';
 import { esMovil } from '../util/dispositivo';
 import { lienzo, textura } from '../util/texturas';
 
@@ -239,7 +240,7 @@ function Instancias({ geo, mat, mats }: { geo: THREE.BufferGeometry; mat: THREE.
 }
 
 function Contenido({ d }: { d: Datos }) {
-  const horario = useEscena((s) => s.horario);
+  const momento = useEscena((s) => s.momento);
   const m = useMemo(() => {
     const std = (p: THREE.MeshStandardMaterialParameters) => new THREE.MeshStandardMaterial({ roughness: 0.95, ...p });
     return {
@@ -251,7 +252,7 @@ function Contenido({ d }: { d: Datos }) {
     };
   }, [d]);
   const geos = useMemo(() => ({ copa: geoCopa(), tanque: new THREE.CylinderGeometry(0.55, 0.6, 1.25, 10).translate(0, 0.3, 0) }), []);
-  useEffect(() => { m.muros.emissiveIntensity = horario === 'noche' ? 0.9 : horario === 'tarde' ? 0.45 : 0; }, [horario, m]);
+  useEffect(() => { m.muros.emissiveIntensity = segunMomento(momento, 0, 0, 0.45, 0.9); }, [momento, m]);
   return (
     <group name="ciudad" userData={{ noExportarAR: true }}>
       <mesh geometry={d.cerca} material={m.suelo} receiveShadow />

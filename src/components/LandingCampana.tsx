@@ -4,7 +4,8 @@ import './campana.css';
 import { Isotipo, useRevelado } from './landingComun';
 import { ComparacionEstatica } from './ComparacionEstatica';
 import { RecorridoGuiado } from './RecorridoGuiado';
-import { debeMostrarse, IntroAnteojos, MEDIA_VERTICAL } from './IntroAnteojos';
+import { usePortadaDiaNoche } from './PortadaDiaNoche';
+import { debeMostrarse, IntroAnteojos } from './IntroAnteojos';
 
 /*
  * Landing PÚBLICA de campaña (edición `campana`), estilo editorial:
@@ -60,6 +61,7 @@ function Etiqueta({ x, y, texto, rojo = false }: { x: string; y: string; texto: 
 
 export function LandingCampana({ onAbrirVisor }: { onAbrirVisor: (stand?: boolean) => void }) {
   const raiz = useRevelado();
+  const portada = usePortadaDiaNoche();
   const [arriba, setArriba] = useState(true);
   useEffect(() => {
     const el = raiz.current;
@@ -99,7 +101,7 @@ export function LandingCampana({ onAbrirVisor }: { onAbrirVisor: (stand?: boolea
         <a href="#propuesta">Propuesta</a>
         <a href="#antes-despues" className="ed-nav-ocultable">Antes y después</a>
         <a className="ed-nav-marca" href="#inicio" aria-label={`${cfg.nombreProponente} · inicio`}><Isotipo /></a>
-        <a href="#por-que" className="ed-nav-ocultable">Por qué</a>
+        <a href="?view=render" className="ed-nav-ocultable">Foto 360°</a>
         <span className="ed-nav-acciones">
           <button type="button" className="ed-tema" onClick={cambiarTema}
             aria-label={tema === 'claro' ? 'Cambiar a versión oscura' : 'Cambiar a versión clara'} title={tema === 'claro' ? 'Versión oscura' : 'Versión clara'}>
@@ -111,10 +113,7 @@ export function LandingCampana({ onAbrirVisor }: { onAbrirVisor: (stand?: boolea
 
       {/* ───────── Portada ───────── */}
       <header className="ed-hero" id="inicio">
-        <picture>
-          <source media={MEDIA_VERTICAL} srcSet={IMG('portada-movil')} />
-          <img className="ed-hero-img" src={IMG('portada')} alt="Render del modelo 3D: explanada del Ascensor Urbano 2 y la nueva parada sobre Av. Fascio" fetchPriority="high" />
-        </picture>
+        <div className="ed-hero-img">{portada.imagen}</div>
         <div className="ed-hero-velo" aria-hidden="true" />
 
         <p className="ed-hero-lema lp-rev">una parada a la altura<br />de quienes la usan</p>
@@ -131,10 +130,7 @@ export function LandingCampana({ onAbrirVisor }: { onAbrirVisor: (stand?: boolea
           un nodo de transporte educativo<br />junto al ascensor urbano 2
         </p>
 
-        <div className="ed-hero-cifras lp-rev">
-          <div className="ed-vidrio"><b>18 m</b><span>Dársena exclusiva</span></div>
-          <div className="ed-vidrio"><b>10 m</b><span>Al Ascensor Urbano</span></div>
-        </div>
+        <div className="ed-hero-hora lp-rev">{portada.control}</div>
 
         <div className="ed-muesca">
           <button type="button" className="ed-pastilla" onClick={() => onAbrirVisor(true)}>
@@ -172,7 +168,7 @@ export function LandingCampana({ onAbrirVisor }: { onAbrirVisor: (stand?: boolea
         <div className="ed-propuesta-pie">
           <figure className="ed-mini lp-rev"><img src={IMG('aerea')} alt="Vista aérea del nodo intermodal con la dársena y el refugio" loading="lazy" /></figure>
           <figure className="ed-mini lp-rev"><img src={IMG('ascensor')} alt="Explanada del Ascensor Urbano 2 con su tótem, el pórtico y la nueva parada" loading="lazy" /></figure>
-          <p className="lp-rev">Refugio con cubierta solar, dársena exclusiva para colectivos y veredas nuevas con guía podotáctil. La propuesta prevé una pantalla de arribos en tiempo real; en la maqueta se muestran datos simulados, no horarios del servicio.</p>
+          <p className="lp-rev">Refugio con cubierta solar a 10 m del Ascensor Urbano 2, dársena exclusiva de 18 m para colectivos y veredas nuevas con guía podotáctil. La propuesta prevé una pantalla de arribos en tiempo real; en la maqueta se muestran datos simulados, no horarios del servicio.</p>
           <p className="lp-rev">Todo pensado para el horario escolar: ascenso y descenso seguros, iluminación LED y veredas accesibles.</p>
         </div>
       </section>
@@ -232,7 +228,7 @@ export function LandingCampana({ onAbrirVisor }: { onAbrirVisor: (stand?: boolea
             <button type="button" className="ed-pastilla ed-pastilla-azul" onClick={() => onAbrirVisor()}>
               Abrir el modelo 3D <span className="ed-circulo"><Flecha /></span>
             </button>
-            <a className="ed-boton-linea" href="?view=render">Vista fotorrealista 360°</a>
+            <a className="ed-boton-linea" href="?view=render">Recorrerla en fotos 360°</a>
             <a className="ed-boton-linea" href="./ar/">Verla sobre tu mesa (AR)</a>
             <button type="button" className="ed-boton-linea" onClick={() => onAbrirVisor(true)}>Recorrido automático</button>
           </div>

@@ -4,6 +4,7 @@ import { useFrame, useThree } from '@react-three/fiber';
 import { OrbitControls } from '@react-three/drei';
 import type { OrbitControls as OrbitImpl } from 'three-stdlib';
 import { useEscena } from '../../store/useEscena';
+import type { Waypoint } from '../../config/propuestaConfig';
 import { suave } from '../util/geometria';
 import { VISTA_INICIAL, waypointPendiente } from './waypoints';
 
@@ -13,6 +14,8 @@ export function ControlOrbital() {
   // Solo en desarrollo: acceso a la órbita para capturas automáticas de control visual.
   useEffect(() => { if (import.meta.env.DEV) (window as unknown as { __orbita?: OrbitImpl | null }).__orbita = ref.current; });
   const camera = useThree((s) => s.camera);
+  const get = useThree((s) => s.get);
+  const tamano = () => get().size;
   const [objetivoEntrada] = useState(() => {
     const dir = camera.getWorldDirection(new THREE.Vector3());
     const distancia = camera.position.equals(VISTA_INICIAL.pos)
@@ -23,6 +26,13 @@ export function ControlOrbital() {
   const anim = useRef<{ p0: THREE.Vector3; p1: THREE.Vector3; t0: THREE.Vector3; t1: THREE.Vector3; k: number } | null>(null);
   const wp = useEscena((s) => s.waypoint);
 
+  /** En pantallas verticales entra menos a los costados: a los lugares elegidos se los mira desde más lejos. */
+  const destino = (w: Waypoint): [THREE.Vector3, THREE.Vector3] => {
+    const pos = new THREE.Vector3(...w.posicion), obj = new THREE.Vector3(...w.objetivo);
+    const { width, height } = tamano();
+    if ('tipo' in w && width < height * 0.8) pos.sub(obj).multiplyScalar(1.45).add(obj);
+    return [pos, obj];
+  };
   const volar = (pos: THREE.Vector3, obj: THREE.Vector3) => {
     const c = ref.current;
     if (!c) return;
@@ -33,7 +43,7 @@ export function ControlOrbital() {
     const c = ref.current;
     if (!c) return;
     const w = waypointPendiente();
-    if (w) volar(new THREE.Vector3(...w.posicion), new THREE.Vector3(...w.objetivo));
+    if (w) volar(...destino(w));
     else {
       c.target.copy(objetivoEntrada);
       c.target.y = Math.max(0.5, c.target.y);
@@ -43,7 +53,7 @@ export function ControlOrbital() {
 
   useEffect(() => {
     const w = waypointPendiente();
-    if (w) volar(new THREE.Vector3(...w.posicion), new THREE.Vector3(...w.objetivo));
+    if (w) volar(...destino(w));
   }, [wp]); // eslint-disable-line react-hooks/exhaustive-deps
 
   useFrame((_, dt) => {

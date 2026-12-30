@@ -50,7 +50,7 @@ function Solado({ x0, x1, z0, z1, alerta = false, girar = false }: { x0: number;
   const w = x1 - x0, d = z1 - z0;
   const geo = useMemo(() => (girar ? planoMundo(d, w, 0.4) : planoMundo(w, d, 0.4)), [w, d, girar]);
   return (
-    <mesh geometry={geo} position={[(x0 + x1) / 2, T.alturaCordon + 0.006, (z0 + z1) / 2]} rotation={[0, girar ? Math.PI / 2 : 0, 0]} material={alerta ? m.podoAlerta : m.podoGuia} receiveShadow />
+    <mesh geometry={geo} position={[(x0 + x1) / 2, T.alturaCordon + (alerta ? 0.009 : 0.006), (z0 + z1) / 2]} rotation={[0, girar ? Math.PI / 2 : 0, 0]} material={alerta ? m.podoAlerta : m.podoGuia} receiveShadow />
   );
 }
 
@@ -66,14 +66,14 @@ export function Rampa({ r, baja, mat }: { r: Rect; baja: '+x' | '-x' | '-z' | '+
   const cx = (r.x0 + r.x1) / 2, cz = (r.z0 + r.z1) / 2;
   const rot: [number, number, number] = baja === '-z' ? [-ang, 0, 0] : baja === '+z' ? [ang, 0, 0] : baja === '+x' ? [0, 0, -ang] : [0, 0, ang];
   const s: [number, number, number] = enX ? [largo, 0.08, ancho] : [ancho, 0.08, largo];
-  const lados: [number, number, number][] = enX ? [[cx, hc / 2, r.z0 - 0.05], [cx, hc / 2, r.z1 + 0.05]] : [[r.x0 - 0.05, hc / 2, cz], [r.x1 + 0.05, hc / 2, cz]];
+  const lados: [number, number, number][] = enX ? [[cx, hc / 2 + 0.002, r.z0 - 0.046], [cx, hc / 2 + 0.002, r.z1 + 0.046]] : [[r.x0 - 0.046, hc / 2 + 0.002, cz], [r.x1 + 0.046, hc / 2 + 0.002, cz]];
   return (
     <group>
       <mesh position={[cx, hc / 2 - 0.04, cz]} rotation={rot} material={mat ?? m.hormigon} receiveShadow>
         <boxGeometry args={s} />
       </mesh>
       {lados.map((p, i) => (
-        <Caja key={i} p={p} s={enX ? [largoPend, hc, 0.1] : [0.1, hc, largoPend]} m={m.pinturaAmarilla} sombra={false} />
+        <Caja key={i} p={p} s={enX ? [largoPend + 0.008, hc, 0.1] : [0.1, hc, largoPend + 0.008]} m={m.pinturaAmarilla} sombra={false} />
       ))}
     </group>
   );

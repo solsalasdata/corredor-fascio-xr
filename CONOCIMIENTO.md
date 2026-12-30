@@ -54,9 +54,14 @@ Lo mantiene Lic. Sol Brenda Salas, autora del proyecto. Última actualización: 
   - Nada de esto se midió todavía en un visor físico: solo con el emulador.
   - Ver `src/three/xr/`.
 - **Vista fotorrealista** (`?view=render`, `src/components/VistaRender.tsx`):
-  - Muestra fotos y un **panorama 360°** renderizados con trazado de rayos.
-  - El 360 se mira arrastrando, con el giroscopio del celular o en los anteojos (WebXR `immersive-vr`).
-  - Las imágenes están en `public/render/`.
+  - **Seis fotos 360° encadenadas** (`src/config/tomas360.ts`: posición, mirada inicial y vecinas) y dos fotos fijas, con trazado de rayos. Cada 360 tiene versión de día y de noche; la de noche se baja al mover el deslizador.
+  - Se miran arrastrando, con las flechas, con el giroscopio del celular o en los anteojos (WebXR `immersive-vr`), donde las marcas se eligen apuntando.
+  - El centro de cada foto es el Norte (−Z), como en el modelo: las marcas usan las mismas coordenadas de la escena.
+  - Las imágenes están en `public/render/` y se generan como dice 8.1.
+- **Lugares** (`src/config/lugares.ts`, `src/three/Lugares.tsx`, `src/ui/Lugares.tsx`): parada, Ascensor, las dos cuadras y cada casa se eligen tocándolos o desde el panel. Se ilumina el contorno y la cámara vuela. No está en VR ni en realidad mixta.
+  - Los frentes de las casas se definen en `src/config/frentes.ts` (los usan el modelo, el panel y los contornos).
+- **Día y noche** (`src/three/util/momento.ts`, `escena/CieloMezcla.tsx`): el deslizador va de 0 (mediodía) a 1 (noche) y mezcla cielos y luces entre los cuatro horarios fijos. En los lentes solo se usan los horarios fijos.
+- **Portadas** (`src/components/PortadaDiaNoche.tsx`): un render de Blender a pantalla completa con su versión nocturna, compartido por las dos ediciones.
 
 ### Comandos
 
@@ -72,8 +77,9 @@ Lo mantiene Lic. Sol Brenda Salas, autora del proyecto. Última actualización: 
 | `node scripts/imagenes-portada.mjs [archivo…]` | Vuelve a sacar las imágenes de las portadas y del comparador (después de `exportar-ar`) |
 | `npm run qr-ar` | Genera el QR y el cartel que apuntan a `/ar/` |
 | `npm run probar-casco` | Graba la prueba del Quest con el emulador IWER (capturas en `capturas/casco/`) |
-| `node scripts/render/exportar-escena.mjs escena.glb [propuesta\|actual]` | Exporta la escena completa a GLB para Blender |
+| `node scripts/render/exportar-escena.mjs escena.glb [propuesta\|actual] [dia\|noche]` | Exporta la escena completa a GLB para Blender |
 | `python scripts/render/render.py escena.glb tomas.json salida [muestras]` | Render Cycles de fotos y panoramas (requiere `pip install bpy`) |
+| `node scripts/render/publicar.mjs dia [noche]` | Convierte esos renders a los WebP de `public/` (360, fotos y portadas) |
 
 - **CI** (`.github/workflows/ci.yml`, job «verificar»): lint, test, build, build:campana, check:campana y test:ui.
   - test:ui corre en SwiftShader y es lento: los timeouts están en 60–90 s.
@@ -97,11 +103,11 @@ Lo mantiene Lic. Sol Brenda Salas, autora del proyecto. Última actualización: 
 | Parámetro | Valores | Efecto |
 |---|---|---|
 | `view` | `3d`, `lentes`, `comparar`, `render` (+ solo en dev: `exportar-ar`, `taller`) | Visor 3D, comparación estática, vista fotorrealista |
-| `vista` | `refugio`, `ascensor`, `corredor`, `nodo` | Toma inicial del visor |
+| `vista` | `refugio`, `ascensor`, `corredor`, `nodo`, `lugar-parada`, `lugar-ascensor`, `cuadra-900`, `cuadra-1000`, `casa-1042` (o cualquier número modelado) | Toma o lugar inicial del visor |
 | `luz` | `dia`, `dorada`, `tarde`, `noche`, `nublado` | Horario (inicial: `dia`, soleado) |
 | `modo` | `stand` | Recorrido automático tipo stand |
 | `estado` | `actual`, `propuesta` | Estado inicial |
-| `toma` | `360`, `anden`, `calle` | Toma inicial de la vista fotorrealista |
+| `toma` | `parada` (o `360`), `aire`, `ascensor`, `cuadra-900`, `cuadra-1000`, `balcarce`, `anden`, `calle` | Toma inicial de la vista fotorrealista |
 | `guia` | `1`, `0`, `saluda`, `retrato` | Avatar de Adriano (oculto por defecto) |
 | `intro` | `1`, `0` | Fuerza o apaga la intro «a través de anteojos AR» |
 | `tema` | `claro`, `oscuro` | Tema de la landing de campaña (claro por defecto) |
@@ -155,29 +161,25 @@ El pipeline está en `scripts/render/`.
    - Levanta Vite en el puerto 5198 y exporta la escena tal como se ve en `?view=3d`, sin hotspots ni efectos.
    - Usa `src/dev/exportarRender.ts`.
 2. `pip install bpy` (Blender 5.x como módulo de Python, unos 430 MB).
-3. `EXPO=-0.7 SOL='[60,45,25]' python scripts/render/render.py /tmp/escena.glb scripts/render/tomas.json salida 128`
-   - Usa cielo físico y un sol de mañana de diciembre (ESE).
-   - Agrega relieve real (textura + ruido), hojas translúcidas, vidrio físico y asfalto aclarado.
-   - Ajustes de Cycles: 128 muestras con denoise OIDN y AgX.
-   - `tomas.json` usa coordenadas de three.js: `pos`, `mira`, `fov` vertical, `w`, `h`; `pano: true` hace un equirectangular.
-4. Convertir a WebP (sharp) y copiar a `public/render/`: `parada-360.webp`, `render-anden.webp`, `render-parada.webp`.
-   - El panorama sale estéreo (`"estereo": true`, `_L` y `_R`): van como `parada-360-izq.webp` y `parada-360-der.webp` (6144×3072, solo se bajan en los lentes); `parada-360.webp` es la izquierda reducida a 4096. Con 48 muestras tarda cerca de una hora en 4 núcleos.
-- **Tiempos** en 4 núcleos de CPU: unas 6 min por foto 1920×1080 y unos 20–25 min por panorama 3072×1536.
+3. Render, con las tomas de `scripts/render/tomas.json` (coordenadas de three.js: `pos`, `mira`, `fov` vertical, `w`, `h`; `pano: true` hace un equirectangular):
+   - Día: `CIELO_HDR=cielo.hdr EXPO=-0.6 python scripts/render/render.py escena.glb scripts/render/tomas.json dia 40`
+   - Noche: exportar con `… noche.glb propuesta noche` y `NOCHE=1 EXPO=1.1 python scripts/render/render.py noche.glb scripts/render/tomas.json noche 56`
+   - Estéreo de la parada para los lentes: igual que el día, con `tomas-estereo.json`.
+   - `cielo.hdr` es `kloofendal_48d_partly_cloudy_puresky` (4K) de Poly Haven, CC0. Solo se ve de fondo y en los reflejos; la luz sale de un sol y un cielo físicos. `CIELO_GIRO` alinea el sol de la foto con el de la escena.
+   - Para los panoramas alcanzan 18 muestras de día y 30 de noche, con denoise OIDN.
+4. `node scripts/render/publicar.mjs dia noche` los convierte a WebP y los deja en `public/`.
+- **Tiempos** en 4 núcleos de CPU: unos 4 min por foto 1920×1080, 8–15 min por panorama 4096×2048 y cerca de 40 min el estéreo.
 - **Mejoras siguientes**:
   - Gente y autos de Blender Kit o Quaternius.
   - Árboles detallados en 3D (Sapling o ramas con hojas modeladas) solo para el render.
   - Niebla atmosférica y cerros con DEM real.
 
-### 8.2 Panoramas 360 visibles en celular y Quest (HECHO: 1 panorama)
+### 8.2 Panoramas 360 visibles en celular y Quest (HECHO: 6 puntos encadenados, día y noche)
 
-- `VistaRender` es three.js puro, con esfera invertida y textura equirectangular.
-  - Se controla arrastrando, con pellizco para zoom y con el giroscopio (en iOS pide permiso).
-  - En el Quest abre `immersive-vr` con `local` reference space.
+- `VistaRender` es three.js puro, con esferas invertidas y textura equirectangular.
 - **Siguiente**:
-  - Más puntos: andén, cruce de Lamadrid, explanada del Ascensor y vereda sur.
-  - Navegación entre puntos (hotspots dentro del 360, estilo tour virtual).
-  - Versión «actual» del mismo punto para comparar.
-  - Panorama estéreo para el Quest (Cycles admite equirectangular estéreo: `render.use_multiview`).
+  - Versión «actual» de los mismos puntos para comparar.
+  - Estéreo en los otros cinco puntos (hoy solo la parada).
 
 ### 8.3 Luz horneada (lightmaps) para el 3D en vivo
 
@@ -217,4 +219,5 @@ El pipeline está en `scripts/render/`.
 - **Capturar una toma exacta en dev**: usar `window.__orbita` para fijar cámara y target, y `useEscena.getState().setModoRender(true)` para ocultar los hotspots.
 - **Imágenes de las landings**: `node scripts/imagenes-portada.mjs` (usa los waypoints de `propuestaConfig` y la maqueta AR para `comparar-*.webp`).
 - **Tomas de la vista fotorrealista**: `scripts/render/tomas.json`.
-- **Desde la nube**: no se alcanzan Instagram, kenney, quaternius ni poly.pizza. Las referencias visuales las sube Sol como imágenes.
+- **Piezas coplanares**: dos superficies en el mismo plano se ven negras en Blender aunque en el visor no se note; separarlas unos 3 mm.
+- **Desde la nube**: no se alcanzan kenney, quaternius ni poly.pizza. Las referencias visuales las sube Sol como imágenes.

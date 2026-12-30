@@ -1,8 +1,10 @@
 import * as THREE from 'three';
 import { useEffect, useMemo, useRef } from 'react';
 import { T, MEDIO_LARGO, tramos as tramosVereda } from '../../config/trazado';
+import { ALTO_PARAPETO as PARAPETO, ALTO_PB as PB, ALTO_PISO as PISO, FRENTES, type Detalle } from '../../config/frentes';
 import { useEscena } from '../../store/useEscena';
 import { aleatorio } from '../util/geometria';
+import { segunMomento } from '../util/momento';
 import { lienzo, textura } from '../util/texturas';
 import { conFoto } from '../util/fotos';
 import { useMat } from '../util/materiales';
@@ -12,8 +14,6 @@ const COLORES = ['#d8cfc0', '#c9b9a3', '#b9b3aa', '#e2ddd3', '#a89482', '#cfc6b8
 const TOLDOS = ['#3e4a52', '#6b2e2e', '#2f4a3a', '#4a4036', '#5b5f63'];
 const LETREROS = ['#7c2320', '#1f4a3a', '#1d3b6e', '#2b2b2d', '#8a5a1e', '#35506b'];
 const RUBROS = ['FARMACIA', 'PANADERÍA', 'KIOSCO', 'ÓPTICA', 'LIBRERÍA', 'FERRETERÍA', 'ROTISERÍA', 'BAZAR', 'CAFÉ', 'ZAPATERÍA', 'VERDULERÍA', 'HELADERÍA', 'CONSULTORIO', 'INDUMENTARIA', 'ELECTRO', 'MUEBLERÍA'];
-
-type Detalle = 'marquesina' | 'rejas' | 'columnas' | 'historica' | 'arcos' | 'institucional' | 'balcones' | 'gastro';
 
 interface Edificio {
   x: number; ancho: number; alto: number; pisos: number; color: string; lado: 1 | -1;
@@ -63,8 +63,6 @@ class Obra {
 }
 interface Vano { x0: number; x1: number; y0: number; y1: number; tipo: 'ventana' | 'puerta' | 'vidriera' | 'balcon' | 'arco' }
 
-const PB = 4.2, PISO = 3.1, PARAPETO = 0.6;
-
 /** Muro del frente con sus huecos: se reparte en paños entre los bordes de los vanos. */
 function muro(o: Obra, k: Clave, x0: number, x1: number, y0: number, y1: number, z: number, vanos: Vano[]) {
   const ys = [...new Set([y0, y1, ...vanos.flatMap((v) => [v.y0, v.y1])])].filter((y) => y >= y0 && y <= y1).sort((a, b) => a - b);
@@ -79,10 +77,9 @@ function muro(o: Obra, k: Clave, x0: number, x1: number, y0: number, y1: number,
   }
 }
 
-function construir(o: Obra, e: Edificio) {
-  const F = T.lineaFachada, fondo = F + T.profundidadManzana, r = aleatorio(e.semilla * 13 + 1);
-  const x0 = e.x - e.ancho / 2 + 0.01, x1 = e.x + e.ancho / 2 - 0.01, w = x1 - x0, k = `muro:${e.color}`;
-  const techo = e.alto - PARAPETO;
+/** Puertas, ventanas y vidrieras del frente. */
+function vanosDe(e: Edificio) {
+  const x0 = e.x - e.ancho / 2 + 0.01, w = e.ancho - 0.02;
   const vanos: Vano[] = [];
   const nPB = Math.max(2, Math.round(w / 3.4)), iPuerta = Math.floor(nPB / 2);
   if (e.vivienda) {
@@ -102,6 +99,14 @@ function construir(o: Obra, e: Edificio) {
     const cx = x0 + (w * (i + 0.5)) / nV, y = PB + p * PISO, balcon = e.detalle === 'balcones', a = Math.min(0.8, (w / nV) * 0.3);
     vanos.push({ x0: cx - a, x1: cx + a, y0: y + (balcon ? 0.85 : 0.95), y1: y + 2.55, tipo: balcon ? 'balcon' : 'ventana' });
   }
+  return { vanos, iPuerta };
+}
+
+function construir(o: Obra, e: Edificio) {
+  const F = T.lineaFachada, fondo = F + T.profundidadManzana, r = aleatorio(e.semilla * 13 + 1);
+  const x0 = e.x - e.ancho / 2 + 0.01, x1 = e.x + e.ancho / 2 - 0.01, w = x1 - x0, k = `muro:${e.color}`;
+  const techo = e.alto - PARAPETO;
+  const { vanos, iPuerta } = vanosDe(e);
   muro(o, k, x0, x1, 0, e.alto, F, vanos);
   // medianeras, contrafrente, techo hundido detrás del parapeto
   o.cara(k, [x0, 0, F], [x0, e.alto, F], [x0, e.alto, fondo], [x0, 0, fondo], [-1, 0, 0]);
@@ -167,6 +172,20 @@ function construir(o: Obra, e: Edificio) {
   if (r() < 0.5) { const ax = x0 + 1 + r() * (w - 2); o.caja('metal', ax - 0.02, ax + 0.02, techo, techo + 3, F + 2, F + 2.04); for (const y of [2.5, 2.75, 3]) o.caja('metal', ax - 0.5, ax + 0.5, techo + y - 0.03, techo + y, F + 2, F + 2.03); }
 }
 
+/** Aristas del frente (pares de puntos) para iluminar su contorno al elegirlo: volumen, aberturas y divisiones de piso. */
+export function aristasDeFrente(n: number): number[] {
+  const e = edificiosDelTramo().find((q) => q.numero === n);
+  if (!e) return [];
+  const out: number[] = [], F = T.lineaFachada - 0.03, fondo = F + T.profundidadManzana, x0 = e.x - e.ancho / 2, x1 = e.x + e.ancho / 2, h = e.alto;
+  const l = (...p: number[]) => out.push(...p);
+  const marco = (a: number, b: number, c: number, d: number, z: number) => { l(a, c, z, b, c, z); l(b, c, z, b, d, z); l(b, d, z, a, d, z); l(a, d, z, a, c, z); };
+  marco(x0, x1, 0.02, h, F);
+  l(x0, h, F, x0, h, fondo); l(x1, h, F, x1, h, fondo); l(x0, h, fondo, x1, h, fondo);
+  for (let p = 0; p < e.pisos; p++) l(x0, PB + p * PISO, F - 0.06, x1, PB + p * PISO, F - 0.06);
+  for (const v of vanosDe(e).vanos) marco(v.x0, v.x1, v.y0, v.y1, F);
+  return out;
+}
+
 const texPersiana = () => textura(lienzo(64, 256, (ctx, w, h) => {
   for (let y = 0; y < h; y += 16) { const g = ctx.createLinearGradient(0, y, 0, y + 16); g.addColorStop(0, '#8f8b82'); g.addColorStop(0.3, '#d9d5ca'); g.addColorStop(0.85, '#c4bfb3'); g.addColorStop(1, '#6b675f'); ctx.fillStyle = g; ctx.fillRect(0, y, w, 16); }
 }));
@@ -213,38 +232,6 @@ function materialDe(clave: string) {
   return m;
 }
 
-interface Lote { n: number; ancho: number; pisos: number; color: string; rubro?: string; detalle?: Detalle; toldo?: string }
-
-/**
- * Secuencia relevada en Street View, de Este (Balcarce) a Oeste (Senador Pérez).
- * `n` = numeración municipal, `ancho` = frente en metros (se ajusta al largo real de la cuadra).
- * Sin `rubro` el lote es una vivienda (planta baja con puerta y rejas).
- */
-const CUADRA_900: Lote[] = [
-  { n: 900, ancho: 14, pisos: 1, color: '#d9d2c4', rubro: 'ALMACÉN', detalle: 'marquesina' },
-  { n: 912, ancho: 9, pisos: 0, color: '#d8cfc0', detalle: 'rejas' },
-  { n: 918, ancho: 8, pisos: 0, color: '#c9b9a3', detalle: 'rejas' },
-  { n: 926, ancho: 9, pisos: 1, color: '#e2ddd3', detalle: 'rejas' },
-  { n: 934, ancho: 13, pisos: 1, color: '#f1eee8', detalle: 'columnas' },
-  { n: 944, ancho: 9, pisos: 0, color: '#cfc6b8', detalle: 'rejas' },
-  { n: 954, ancho: 9, pisos: 1, color: '#c7a98b', detalle: 'rejas' },
-  { n: 962, ancho: 10, pisos: 1, color: '#b9b3aa', rubro: 'FARMACIA' },
-  { n: 972, ancho: 10, pisos: 1, color: '#e6e1d6', detalle: 'rejas' },
-  { n: 978, ancho: 8, pisos: 0, color: '#a89482', detalle: 'rejas' },
-  { n: 986, ancho: 16, pisos: 1, color: '#e4dccb', detalle: 'historica' },
-];
-const CUADRA_1000: Lote[] = [
-  { n: 1020, ancho: 14, pisos: 0, color: '#e0d3b8', detalle: 'arcos' },
-  { n: 1030, ancho: 9, pisos: 1, color: '#cfc6b8', detalle: 'rejas' },
-  { n: 1036, ancho: 12, pisos: 3, color: '#d7d9da', rubro: 'OFICINAS', detalle: 'balcones' },
-  { n: 1042, ancho: 16, pisos: 1, color: '#3f6fa3', detalle: 'institucional' },
-  { n: 1054, ancho: 9, pisos: 0, color: '#d8cfc0', detalle: 'rejas' },
-  { n: 1062, ancho: 10, pisos: 1, color: '#b9b3aa', rubro: 'LIBRERÍA' },
-  { n: 1076, ancho: 15, pisos: 0, color: '#8a6a52', rubro: 'RESTAURANTE', detalle: 'gastro', toldo: '#9c4f36' },
-  { n: 1090, ancho: 10, pisos: 1, color: '#e2ddd3', detalle: 'rejas' },
-  { n: 1098, ancho: 18, pisos: 0, color: '#c9c2b4', rubro: 'KIOSCO · DESPENSA' },
-];
-
 function generar(): Edificio[] {
   const r = aleatorio(2024);
   const lista: Edificio[] = [];
@@ -253,21 +240,11 @@ function generar(): Edificio[] {
   const tramos = tramosVereda('sur').map(([a, b]) => [a > -MEDIO_LARGO ? a + v : a, b < MEDIO_LARGO ? b - v : b] as [number, number]);
   let n = 0;
   for (const [a, b] of tramos) {
-    const cuadra = a < 50 && b > 50 ? CUADRA_900 : a < -80 && b > -80 ? CUADRA_1000 : null;
-    if (cuadra) {
-      const k = (b - a) / cuadra.reduce((t, l) => t + l.ancho, 0);
-      let x = b;
-      for (const l of cuadra) {
-        const ancho = l.ancho * k;
-        // viviendas y casonas: planta baja alta + planta alta; el resto, planta baja + pisos
-        lista.push({
-          x: x - ancho / 2, ancho, pisos: l.pisos, alto: PB + l.pisos * PISO + PARAPETO, lado: 1, color: l.color,
-          rubro: l.rubro ?? '', vivienda: !l.rubro, numero: l.n, detalle: l.detalle, toldo: l.toldo ?? null, semilla: 100 + n++,
-        });
-        x -= ancho;
-      }
-      continue;
-    }
+    const relevados = FRENTES.filter((f) => f.x > a && f.x < b).map((f): Edificio => ({
+      x: f.x, ancho: f.ancho, pisos: f.pisos, alto: f.alto, lado: 1, color: f.color,
+      rubro: f.rubro ?? '', vivienda: !f.rubro, numero: f.n, detalle: f.detalle, toldo: f.toldo ?? null, semilla: 100 + n++,
+    }));
+    if (relevados.length) { lista.push(...relevados); continue; }
     let x = a;
     while (x < b - 3) {
       const ancho = Math.min(b - x, 7 + Math.floor(r() * 7));
@@ -348,8 +325,9 @@ function Rasgos({ e, hormigon }: { e: Edificio; hormigon: THREE.Material }) {
       return (
         <>
           {columnas(MAT.blanco, 2.9)}
-          <mesh position={[e.x, e.alto + 0.95, F - 0.3]} rotation={[Math.PI / 2, 0, 0]} scale={[1, 0.9, 1]} material={MAT.blanco} castShadow>
-            <cylinderGeometry args={[e.ancho * 0.36, e.ancho * 0.36, 0.9, 3]} />
+          {/* frontis triangular, con la punta hacia arriba */}
+          <mesh position={[e.x, e.alto + 1.3, F - 0.3]} rotation={[-Math.PI / 2, 0, 0]} scale={[1, 0.9, 0.24]} material={MAT.blanco} castShadow>
+            <cylinderGeometry args={[e.ancho * 0.55, e.ancho * 0.55, 0.9, 3]} />
           </mesh>
           <Caja p={[e.x, 0.2, F - 0.75]} s={[e.ancho * 0.5, 0.4, 1.3]} m={hormigon} />
         </>
@@ -408,17 +386,20 @@ function Rasgos({ e, hormigon }: { e: Edificio; hormigon: THREE.Material }) {
   }
 }
 
+let edificiosTramo: Edificio[] | null = null;
+const edificiosDelTramo = () => (edificiosTramo ??= generar());
+
 /** Frentes de la vereda sur: volumen por edificio, rasgos relevados, carteles, toldos y árboles de cazuela. */
 export function Fachadas() {
-  const horario = useEscena((s) => s.horario);
+  const momento = useEscena((s) => s.momento);
   const { edificios, mallas } = useMemo(() => {
-    const edificios = generar(), obra = new Obra();
+    const edificios = edificiosDelTramo(), obra = new Obra();
     edificios.forEach((e) => construir(obra, e));
     return { edificios, mallas: obra.mallas() };
   }, []);
   useEffect(() => {
-    materialDe('vidrioLuz').emissiveIntensity = horario === 'noche' ? 1.1 : horario === 'tarde' ? 0.7 : horario === 'dorada' ? 0.15 : 0;
-  }, [horario]);
+    materialDe('vidrioLuz').emissiveIntensity = segunMomento(momento, 0, 0.15, 0.7, 1.1);
+  }, [momento]);
   const m = useMat();
   const F = T.lineaFachada;
   return (
@@ -426,7 +407,7 @@ export function Fachadas() {
       {mallas.map(({ clave, geo }) => <mesh key={clave} geometry={geo} material={materialDe(clave)} castShadow receiveShadow />)}
       {edificios.map((e, i) => (
         <group key={i}>
-          <Rasgos e={e} hormigon={m.hormigon} />
+          <group name={e.numero ? `rasgos-${e.numero}` : undefined}><Rasgos e={e} hormigon={m.hormigon} /></group>
           {!e.vivienda && (
             <>
               <Caja p={[e.x, 3.55, F - 0.07]} s={[e.ancho - 0.7, 0.72, 0.12]} m={m.aceroOscuro} />

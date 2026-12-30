@@ -3,6 +3,7 @@ import './landing.css';
 import './landing-oscura.css';
 import { ANGULOS, Encabezado, useRevelado } from './landingComun';
 import { ComparacionEstatica } from './ComparacionEstatica';
+import { usePortadaDiaNoche } from './PortadaDiaNoche';
 import { RecorridoGuiado } from './RecorridoGuiado';
 
 /** Honorarios en USD. La sección está oculta hasta actualizar los valores: poner MOSTRAR_HONORARIOS en true para volver a publicarla. */
@@ -303,6 +304,7 @@ export function LandingPage({ onAbrirVisor }: { onAbrirVisor: (stand?: boolean) 
     observador.observe(grilla);
     return () => observador.disconnect();
   }, [raiz]);
+  const portada = usePortadaDiaNoche();
   const [angulo, setAngulo] = useState(0);
   const [angulosCargados, setAngulosCargados] = useState([0]);
   const [avisoAngulo, setAvisoAngulo] = useState('');
@@ -358,26 +360,45 @@ export function LandingPage({ onAbrirVisor }: { onAbrirVisor: (stand?: boolean) 
       </nav>
 
       <header className="lp-hero lp-stand" id="inicio">
-        {ANGULOS.map((a, i) => angulosCargados.includes(i) && (
-          <img key={a.id} className={`lp-hero-fondo ${i === angulo ? 'lp-activo' : ''}`} src={a.img} alt="" aria-hidden="true" fetchPriority={i === 0 ? 'high' : undefined} />
-        ))}
+        {portada.imagen}
         <div className="lp-hero-velo" aria-hidden="true" />
+        <div className="lp-stand-texto">
+          <h1 className="lp-rev">La nueva <em>Avenida Fascio</em>, antes de que exista.</h1>
+          <p className="lp-hero-bajada lp-rev">Tocá la parada, una casa o una cuadra y la cámara vuela hasta ahí. De día y de noche, en la computadora, el celular o los anteojos.</p>
+          <div className="lp-ctas lp-rev">
+            <button className="lp-btn lp-btn-pral lp-btn-flecha" onClick={() => onAbrirVisor()}>Recorrer en 3D<i aria-hidden="true">→</i></button>
+            <a className="lp-btn lp-btn-linea" href="?view=render">Fotos 360°</a>
+          </div>
+        </div>
+        <div className="lp-meta">
+          <span>Av. Gdor. José María Fascio 900–1100, San Salvador de Jujuy</span>
+          {portada.control}
+          <span>Propuesta de Sol Brenda Salas</span>
+        </div>
+      </header>
+
+      <div className="lp-sec lp-marfil lp-banda-specs">
+        <ul className="lp-specs lp-rev">
+          <li><b>18.0 m</b><span>Dársena Exclusiva</span></li>
+          <li><b>10.0 m</b><span>Conexión Ascensor Urbano 2</span></li>
+          <li><b>03 Carriles</b><span>Sentido Único Este → Oeste</span></li>
+          <li><b>VR + AR</b><span>WebXR Multiplataforma</span></li>
+        </ul>
+      </div>
+
+      <section className="lp-sec lp-previa" id="stand">
         <div className="lp-stand-grilla">
-          <div className="lp-stand-texto">
-            <p className="lp-stand-badges lp-rev">
-              <span className="lp-chip lp-chip-vivo"><i />MODO STAND · ESCALA 1:1</span>
-              <span className="lp-chip">WEBXR / AR</span>
+          <div className="lp-rev">
+            <p className="lp-pastilla"><i />Modo Stand · escala 1:1</p>
+            <h2>Lista para <em>mostrar en el stand</em>.</h2>
+            <p>
+              Nodo de Transporte Educativo junto al Ascensor Urbano 2: 3 carriles de sentido único, carril exclusivo bus y conexión peatonal
+              a 10 m del Ascensor. El recorrido automático avanza solo por los puntos clave.
             </p>
-            <h1 className="lp-rev">La nueva <em>Avenida Fascio</em>, lista para mostrar en el stand.</h1>
-            <p className="lp-hero-bajada lp-rev">
-              Nodo de Transporte Educativo junto al Ascensor Urbano 2, sobre Av. Gdor. José María Fascio (900–1100): 3 carriles de sentido único,
-              carril exclusivo bus y conexión peatonal a <span className="lp-mono">10 m</span> del Ascensor. Se recorre en pantalla, en visor VR, en Realidad Mixta o como maqueta AR en el celular.
-            </p>
-            <div className="lp-ctas lp-rev">
-              <button className="lp-btn lp-btn-pral lp-btn-flecha" onClick={() => onAbrirVisor(true)}>Entrar en Modo Stand 3D<i aria-hidden="true">→</i></button>
-              <a className="lp-btn lp-btn-linea" href="?view=render">Vista fotorrealista 360° ↗</a>
+            <div className="lp-ctas">
+              <button className="lp-btn lp-btn-pral" onClick={() => onAbrirVisor(true)}>Entrar en Modo Stand 3D</button>
               <a className="lp-btn lp-btn-linea" href="./ar/">Maqueta AR en el celular ↗</a>
-              <a className="lp-btn lp-btn-linea" href="#visores">Simular Recorrido / Presupuesto ↓</a>
+              <a className="lp-btn lp-btn-linea" href="#visores">Visores y presupuesto ↓</a>
             </div>
           </div>
           <div className="lp-stand-panel lp-rev">
@@ -387,7 +408,7 @@ export function LandingPage({ onAbrirVisor }: { onAbrirVisor: (stand?: boolean) 
             </div>
             <figure className="lp-stand-marco">
               {ANGULOS.map((a, i) => angulosCargados.includes(i) && (
-                <img key={a.id} className={i === angulo ? 'lp-activo' : ''} src={a.img} alt={a.alt} aria-hidden={i !== angulo} />
+                <img key={a.id} loading="lazy" className={i === angulo ? 'lp-activo' : ''} src={a.img} alt={a.alt} aria-hidden={i !== angulo} />
               ))}
               <figcaption>
                 <strong>{ANGULOS[angulo].titulo}</strong>
@@ -404,21 +425,7 @@ export function LandingPage({ onAbrirVisor }: { onAbrirVisor: (stand?: boolean) 
             <span className="lp-stand-aviso" role="status">{avisoAngulo}</span>
           </div>
         </div>
-        <div className="lp-meta">
-          <span>SAN SALVADOR DE JUJUY · AV. GDOR. J. M. FASCIO (900–1100)</span>
-          <span className="lp-mono">RENDERS DEL MODELO 3D · ESCALA 1:1</span>
-          <span>PROPUESTA DE SOL BRENDA SALAS</span>
-        </div>
-      </header>
-
-      <div className="lp-sec lp-marfil lp-banda-specs">
-        <ul className="lp-specs lp-rev">
-          <li><b>18.0 m</b><span>Dársena Exclusiva</span></li>
-          <li><b>10.0 m</b><span>Conexión Ascensor Urbano 2</span></li>
-          <li><b>03 Carriles</b><span>Sentido Único Este → Oeste</span></li>
-          <li><b>VR + AR</b><span>WebXR Multiplataforma</span></li>
-        </ul>
-      </div>
+      </section>
 
       <section className="lp-sec lp-galeria" id="vistas">
         <header className="lp-gal-cab lp-rev">
